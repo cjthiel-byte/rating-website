@@ -87,7 +87,7 @@ export default function RatingModal({
               <span>{item.image}</span>
             )}
           </div>
-          <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
+          <h2 className="pt-6 text-3xl font-bold text-white mb-2">{item.title}</h2>
           {item.subtitle && (
             <p className="text-white/70">
               {item.subtitle}
@@ -131,7 +131,7 @@ export default function RatingModal({
             ))}
           </div>
           {userRating > 0 && (
-            <p className="text-[var(--accent-from)] mt-4 font-semibold">
+            <p className="text-[var(--accent-from)] mt-4 font-semibold text-white">
               You rated this {userRating} star{userRating !== 1 ? "s" : ""}!
             </p>
           )}
@@ -140,7 +140,7 @@ export default function RatingModal({
         <button
           onClick={handleSubmit}
           disabled={userRating === 0}
-          className={`w-full py-3 rounded-xl font-semibold transition ${
+          className={`w-full py-3 rounded-xl font-semibold border border-white transition ${
             userRating > 0
               ? "bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white hover:shadow-lg hover:shadow-[var(--accent-shadow)]"
               : "bg-white/10 text-white/40 cursor-not-allowed"

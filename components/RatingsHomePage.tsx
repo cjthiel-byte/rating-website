@@ -10,7 +10,7 @@ export default function HomePage() {
 
   const categories = [
     { name: 'Movies', icon: '🎬', href: '/movies'},
-    { name: 'Books', icon: '📚', href: '/'},
+    { name: 'Books', icon: '📚', href: '/books'},
     { name: 'Video Games', icon: '🎮' , href: '/'},
     { name: 'Music', icon: '🎵' , href: '/'},
     { name: 'TV Shows', icon: '📺', href: '/'},
