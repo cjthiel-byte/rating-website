@@ -37,7 +37,7 @@ export default function SearchFilter({
             placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-white/10 backdrop-blur-lg border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+            className="w-full pl-12 pr-4 py-3 bg-white/10 backdrop-blur-lg border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-[var(--accent-from)] focus:ring-2 focus:ring-[var(--accent-to)]/50 transition"
           />
         </div>
         {filters.length > 0 && (
@@ -62,7 +62,7 @@ export default function SearchFilter({
                 onClick={() => onFilterSelect?.(filter)}
                 className={`px-4 py-2 rounded-lg transition ${
                   selectedFilter === filter
-                    ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white'
+                    ? 'bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white border border-white'
                     : 'bg-white/10 text-white/70 hover:bg-white/20'
                 }`}
               >

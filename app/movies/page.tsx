@@ -6,6 +6,7 @@ import Navbar from '../../components/Navbar';
 import ItemCard from '../../components/ItemCard';
 import RatingModal from '../../components/RatingModal';
 import SearchFilter from '../../components/SearchAndFilter';
+import ThemeWrapper from "../../components/ThemeWrapper";
 import { fetchPopularMovies, searchMovies, Movie } from '../../lib/moviesApi';
 
 export default function MoviesPage() {
@@ -72,7 +73,7 @@ export default function MoviesPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+    <ThemeWrapper theme="movies">
       <Navbar activePage="movies" />
 
       <div className="max-w-7xl mx-auto px-6 pt-12 pb-8">
@@ -85,7 +86,7 @@ export default function MoviesPage() {
           <div className="flex items-center space-x-4">
             <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-xl px-4 py-2">
               <div className="flex items-center space-x-2">
-                <TrendingUp className="w-5 h-5 text-green-400" />
+                <TrendingUp className="w-5 h-5 text-purple-400" />
                 <span className="text-white font-semibold">{movies.length} Movies</span>
               </div>
             </div>
@@ -108,7 +109,7 @@ export default function MoviesPage() {
         {/* Loading State */}
         {loading && (
           <div className="text-center py-16">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
             <p className="text-white/60 text-lg mt-4">Loading movies...</p>
           </div>
         )}
@@ -165,6 +166,6 @@ export default function MoviesPage() {
           alert(`You rated this movie ${rating} stars!`);
         }}
       />
-    </div>
+    </ThemeWrapper>
   );
 }

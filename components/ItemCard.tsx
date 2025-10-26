@@ -33,9 +33,9 @@ export default function ItemCard({
       onClick={() => onClick?.(id)}
       className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden hover:scale-105 transition cursor-pointer"
     >
-      <div className="h-64 bg-gradient-to-br from-green-600 to-emerald-600 flex items-center justify-center text-8xl overflow-hidden">
+      <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden">
   {typeof image === 'string' && image.startsWith('http') ? (
-    <img src={image} alt={title} className="w-full h-full object-cover" />
+    <img src={image} alt={title} className="pt-4 max-h-full max-w-full object-contain" />
   ) : (
     <span>{image}</span>
   )}

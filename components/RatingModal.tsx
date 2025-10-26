@@ -28,7 +28,7 @@ export default function RatingModal({
   const [hoverRating, setHoverRating] = useState(0);
   const modalRef = useRef<HTMLDivElement>(null);
 
-  // ✅ Handle click outside
+  // Handle click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
@@ -64,10 +64,9 @@ export default function RatingModal({
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      {/* 👇 Attach ref here */}
       <div
         ref={modalRef}
-        className="bg-gradient-to-br from-slate-800 to-green-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative"
+        className="bg-gradient-to-br from--[var(--accent-to)] to-[var(--accent-from)] border border-white/20 rounded-2xl max-w-lg w-full p-8 relative"
       >
         <button
           onClick={handleClose}
@@ -132,7 +131,7 @@ export default function RatingModal({
             ))}
           </div>
           {userRating > 0 && (
-            <p className="text-green-400 mt-4 font-semibold">
+            <p className="text-[var(--accent-from)] mt-4 font-semibold">
               You rated this {userRating} star{userRating !== 1 ? "s" : ""}!
             </p>
           )}
@@ -143,7 +142,7 @@ export default function RatingModal({
           disabled={userRating === 0}
           className={`w-full py-3 rounded-xl font-semibold transition ${
             userRating > 0
-              ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-lg hover:shadow-green-500/50"
+              ? "bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white hover:shadow-lg hover:shadow-[var(--accent-shadow)]"
               : "bg-white/10 text-white/40 cursor-not-allowed"
           }`}
         >

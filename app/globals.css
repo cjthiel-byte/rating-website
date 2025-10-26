@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Movies Theme */
+[data-theme="movies"] {
+  --accent-from: #a855f7; /* purple-500 */
+  --accent-to: #d946ef;   /* fuchsia-500 */
+  --accent-shadow: #a855f780;
+}
+
+/* Books Theme */
+[data-theme="books"] {
+  --accent-from: #ff9d57; /* orange-500 */
+  --accent-to: #f3c993;   /* cream-500 */
+  --accent-shadow: #33200080;
+}
