@@ -1,79 +1,26 @@
 "use client"
 
+import Navbar from '../components/Navbar';
 import React, { useState } from 'react';
 import { Star, TrendingUp, Users, Search, ArrowRight, Award, BarChart3, Menu, X } from 'lucide-react';
 
 export default function HomePage() {
    const [searchQuery, setSearchQuery] = useState('');
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const categories = [
-    { name: 'Movies', icon: '🎬', count: '15.2K' },
-    { name: 'Books', icon: '📚', count: '22.8K' },
-    { name: 'Video Games', icon: '🎮', count: '18.5K' },
-    { name: 'Music', icon: '🎵', count: '31.4K' },
-    { name: 'TV Shows', icon: '📺', count: '12.7K' },
-    { name: 'Podcasts', icon: '🎙️', count: '9.3K' }
+    { name: 'Movies', icon: '🎬', href: '/movies'},
+    { name: 'Books', icon: '📚', href: '/'},
+    { name: 'Video Games', icon: '🎮' , href: '/'},
+    { name: 'Music', icon: '🎵' , href: '/'},
+    { name: 'TV Shows', icon: '📺', href: '/'},
+    { name: 'Podcasts', icon: '🎙️', href: '/'}
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
       {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center">
-              <Star className="w-6 h-6 text-white fill-white" />
-            </div>
-            <span className="text-2xl font-bold text-white">RateIt</span>
-          </div>
-          <div className="hidden lg:flex items-center space-x-6">
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Home</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Movies</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Books</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Video Games</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Music</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">TV Shows</a>
-            <a href="#" className="text-white/80 hover:text-white transition font-medium">Podcasts</a>
-            <button className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
-              Log In
-            </button>
-            <button className="px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition">
-              Sign Up
-            </button>
-          </div>
-          <button 
-            className="lg:hidden text-white p-2"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-black/40 backdrop-blur-lg">
-            <div className="px-6 py-4 space-y-4">
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Home</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Movies</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Books</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Video Games</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Music</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">TV Shows</a>
-              <a href="#" className="block text-white/80 hover:text-white transition font-medium py-2">Podcasts</a>
-              <div className="pt-4 space-y-3">
-                <button className="w-full px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
-                  Log In
-                </button>
-                <button className="w-full px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition">
-                  Sign Up
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </nav>
+      <Navbar activePage="home" />
 
       {/* Hero Section */}
       <div className="max-w-7xl mx-auto px-6 pt-20 pb-16">
@@ -113,14 +60,14 @@ export default function HomePage() {
         <h2 className="text-3xl font-bold text-white mb-8">Popular Categories</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
           {categories.map((cat, idx) => (
-            <div
+            <a
               key={idx}
+              href={cat.href}
               className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:scale-105 transition cursor-pointer text-center"
             >
               <div className="text-5xl mb-3">{cat.icon}</div>
               <div className="text-xl font-semibold text-white mb-1">{cat.name}</div>
-              <div className="text-white/60">{cat.count} listings</div>
-            </div>
+            </a>
           ))}
         </div>
       </div>
