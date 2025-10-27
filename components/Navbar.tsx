@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Star, Menu, X } from "lucide-react";
+import { Star, Menu, X, LogOut } from "lucide-react";
+import { useSession, signOut } from "next-auth/react";
 
 interface NavbarProps {
   activePage?: string;
@@ -9,11 +10,12 @@ interface NavbarProps {
 
 export default function Navbar({ activePage = "home" }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { data: session } = useSession();
 
   const navItems = [
     { name: "Home", href: "/" },
     { name: "Movies", href: "/movies" },
-    { name: "Books", href: "/books" },
+    { name: "Books", href: "/" },
     { name: "Video Games", href: "/" },
     { name: "Music", href: "/" },
     { name: "TV Shows", href: "/" },
@@ -45,13 +47,35 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               {item.name}
             </a>
           ))}
-
-          <a href="/auth" className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
-            Log In
-        </a>
-        <a href="/auth" className="px-5 py-2 border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]/50 transition">
-            Sign Up
-        </a>
+          {session ? (
+            <>
+              <span className="text-white/80 text-sm">
+                Welcome, {session.user?.name}
+              </span>
+              <button
+                onClick={() => signOut()}
+                className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition flex items-center space-x-2"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Log Out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <a 
+                href="/auth" 
+                className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
+              >
+                Log In
+              </a>
+              <a 
+                href="/auth" 
+                className="px-5 py-2 text-center border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50 transition"
+              >
+                Sign Up
+              </a>
+            </>
+          )}
         </div>
 
         {/* Hamburger menu button for mobile */}
@@ -81,13 +105,35 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               {item.name}
             </a>
           ))}
-
-        <a href="/auth" className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
-            Log In
-        </a>
-        <a href="/auth" className="px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition">
-            Sign Up
-        </a>
+          {session ? (
+            <>
+              <span className="text-white/80 text-sm">
+                Welcome, {session.user?.name}
+              </span>
+              <button
+                onClick={() => signOut()}
+                className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition flex items-center justify-center space-x-2"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Log Out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <a 
+                href="/auth" 
+                className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
+              >
+                Log In
+              </a>
+              <a 
+                href="/auth" 
+                className="px-5 py-2 text-center border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50 transition"
+              >
+                Sign Up
+              </a>
+            </>
+          )}
         </div>
       )}
     </nav>

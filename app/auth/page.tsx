@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import { Star, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { signIn } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 export default function AuthPage() {
+  const router = useRouter();
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -58,7 +61,7 @@ export default function AuthPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.MouseEvent) => {
+  const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     
     if (!validateForm()) {
@@ -67,16 +70,63 @@ export default function AuthPage() {
 
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
+    try {
       if (isLogin) {
-        alert(`Welcome back! Logging in with ${formData.email}`);
-        window.location.href = '/';
+        // Login
+        const result = await signIn('credentials', {
+          email: formData.email,
+          password: formData.password,
+          redirect: false,
+        });
+
+        if (result?.error) {
+          setErrors({ general: 'Invalid email or password' });
+          setLoading(false);
+        } else {
+          router.push('/');
+          router.refresh();
+        }
       } else {
-        alert(`Account created for ${formData.name}! Welcome to RateIt.`);
-        window.location.href = '/';
+        // Sign up
+        const response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: formData.name,
+            email: formData.email,
+            password: formData.password,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          setErrors({ general: errorText || 'Something went wrong' });
+          setLoading(false);
+          return;
+        }
+
+        // Auto login after signup
+        const result = await signIn('credentials', {
+          email: formData.email,
+          password: formData.password,
+          redirect: false,
+        });
+
+        if (result?.error) {
+          setErrors({ general: 'Account created but login failed. Please try logging in.' });
+          setLoading(false);
+        } else {
+          router.push('/');
+          router.refresh();
+        }
       }
-    }, 1500);
+    } catch (error) {
+      console.error('Auth error:', error);
+      setErrors({ general: 'Something went wrong. Please try again.' });
+      setLoading(false);
+    }
   };
 
   const switchMode = () => {
@@ -112,6 +162,12 @@ export default function AuthPage() {
             </p>
           </div>
 
+          {errors.general && (
+            <div className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg">
+              <p className="text-red-200 text-sm text-center">{errors.general}</p>
+            </div>
+          )}
+
           <div className="space-y-6">
             {!isLogin && (
               <div>
@@ -142,7 +198,7 @@ export default function AuthPage() {
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
                 <input
                   type="email"
                   name="email"
@@ -164,7 +220,7 @@ export default function AuthPage() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   name="password"
@@ -178,7 +234,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black/50 hover:text-black transition"
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white/50 hover:text-white transition"
                 >
                   {showPassword ? (
                     <EyeOff className="w-5 h-5" />
@@ -198,7 +254,7 @@ export default function AuthPage() {
                   Confirm Password
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="confirmPassword"
