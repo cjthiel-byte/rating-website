@@ -1,11 +1,34 @@
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const BASE_URL = 'https://api.themoviedb.org/3';
 
+// TMDB Genre mapping
+export const GENRE_MAP: { [key: number]: string } = {
+  28: 'Action',
+  12: 'Adventure',
+  16: 'Animation',
+  35: 'Comedy',
+  80: 'Crime',
+  99: 'Documentary',
+  18: 'Drama',
+  10751: 'Family',
+  14: 'Fantasy',
+  36: 'History',
+  27: 'Horror',
+  10402: 'Music',
+  9648: 'Mystery',
+  10749: 'Romance',
+  878: 'Sci-Fi',
+  10770: 'TV Movie',
+  53: 'Thriller',
+  10752: 'War',
+  37: 'Western',
+};
+
 export interface Movie {
   id: number;
   title: string;
   year: number;
-  genre: string;
+  genres: string[]; // Changed from genre to genres (array)
   rating: number;
   reviews: number;
   director?: string;
@@ -15,10 +38,16 @@ export interface Movie {
   overview?: string;
 }
 
-export async function fetchPopularMovies(): Promise<Movie[]> {
+// Helper function to convert genre IDs to names
+function mapGenres(genreIds: number[]): string[] {
+  if (!genreIds || genreIds.length === 0) return ['Unknown'];
+  return genreIds.map(id => GENRE_MAP[id] || 'Unknown').filter(g => g !== 'Unknown');
+}
+
+export async function fetchPopularMovies(page: number = 1): Promise<Movie[]> {
   try {
     const response = await fetch(
-      `${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US&page=1`
+      `${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US&page=${page}`
     );
     
     if (!response.ok) {
@@ -27,7 +56,6 @@ export async function fetchPopularMovies(): Promise<Movie[]> {
     
     const data = await response.json();
     
-    // Check if results exist
     if (!data.results || !Array.isArray(data.results)) {
       console.error('Invalid API response:', data);
       return [];
@@ -37,7 +65,7 @@ export async function fetchPopularMovies(): Promise<Movie[]> {
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genre: movie.genre,
+      genres: mapGenres(movie.genre_ids),
       rating: movie.vote_average ? movie.vote_average / 2 : 0,
       reviews: movie.vote_count || 0,
       image: movie.poster_path 
@@ -51,10 +79,10 @@ export async function fetchPopularMovies(): Promise<Movie[]> {
   }
 }
 
-export async function searchMovies(query: string): Promise<Movie[]> {
+export async function searchMovies(query: string, page: number = 1): Promise<Movie[]> {
   try {
     const response = await fetch(
-      `${BASE_URL}/search/movie?api_key=${API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=1`
+      `${BASE_URL}/search/movie?api_key=${API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${page}`
     );
     
     if (!response.ok) {
@@ -72,7 +100,7 @@ export async function searchMovies(query: string): Promise<Movie[]> {
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genre: movie.genre,
+      genres: mapGenres(movie.genre_ids),
       rating: movie.vote_average ? movie.vote_average / 2 : 0,
       reviews: movie.vote_count || 0,
       image: movie.poster_path 
@@ -84,4 +112,10 @@ export async function searchMovies(query: string): Promise<Movie[]> {
     console.error('Error searching movies:', error);
     return [];
   }
+}
+
+// Helper to get all unique genres from current movies
+export function getUniqueGenres(movies: Movie[]): string[] {
+  const allGenres = movies.flatMap(movie => movie.genres);
+  return ['All', ...Array.from(new Set(allGenres)).sort()];
 }

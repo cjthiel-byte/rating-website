@@ -80,9 +80,9 @@ export default function HomePage() {
           <p className="text-white/90 text-lg mb-8 max-w-2xl mx-auto">
             Share your experiences and help others make better decisions. Your opinion matters!
           </p>
-          <button className="px-8 py-4 bg-white text-green-600 font-semibold rounded-xl hover:shadow-2xl hover:scale-105 transition">
+          <a href="/auth" className="px-8 py-4 bg-white text-green-600 font-semibold rounded-xl hover:shadow-2xl hover:scale-105 transition">
             Create Free Account
-          </button>
+          </a>
         </div>
       </div>
 

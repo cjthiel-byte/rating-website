@@ -46,12 +46,12 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             </a>
           ))}
 
-          <button className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
+          <a href="/auth" className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
             Log In
-          </button>
-          <button className="px-5 py-2 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)] transition">
+        </a>
+        <a href="/auth" className="px-5 py-2 border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]/50 transition">
             Sign Up
-          </button>
+        </a>
         </div>
 
         {/* Hamburger menu button for mobile */}
@@ -82,12 +82,12 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             </a>
           ))}
 
-          <button className="w-full px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
+        <a href="/auth" className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition">
             Log In
-          </button>
-          <button className="w-full px-5 py-2 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)] transition">
+        </a>
+        <a href="/auth" className="px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition">
             Sign Up
-          </button>
+        </a>
         </div>
       )}
     </nav>

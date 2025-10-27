@@ -1,0 +1,273 @@
+"use client"
+
+import React, { useState } from 'react';
+import { Star, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+
+export default function AuthPage() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+    if (errors[e.target.name]) {
+      setErrors({
+        ...errors,
+        [e.target.name]: '',
+      });
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors: { [key: string]: string } = {};
+
+    if (!formData.email) {
+      newErrors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      newErrors.email = 'Email is invalid';
+    }
+
+    if (!formData.password) {
+      newErrors.password = 'Password is required';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+    }
+
+    if (!isLogin) {
+      if (!formData.name) {
+        newErrors.name = 'Name is required';
+      }
+      if (!formData.confirmPassword) {
+        newErrors.confirmPassword = 'Please confirm your password';
+      } else if (formData.password !== formData.confirmPassword) {
+        newErrors.confirmPassword = 'Passwords do not match';
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = (e: React.MouseEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+
+    setTimeout(() => {
+      setLoading(false);
+      if (isLogin) {
+        alert(`Welcome back! Logging in with ${formData.email}`);
+        window.location.href = '/';
+      } else {
+        alert(`Account created for ${formData.name}! Welcome to RateIt.`);
+        window.location.href = '/';
+      }
+    }, 1500);
+  };
+
+  const switchMode = () => {
+    setIsLogin(!isLogin);
+    setFormData({
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    });
+    setErrors({});
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900 flex items-center justify-center p-6">
+      <div className="fixed top-8 left-8 z-50">
+        <a href="/" className="flex items-center space-x-2">
+            <Star className="w-6 h-6 text-white fill-white" />
+          <span className="text-2xl font-bold text-white">RateIt</span>
+        </a>
+      </div>
+
+      <div className="w-full max-w-md mt-20">
+        <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-8 shadow-2xl">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-white mb-2">
+              {isLogin ? 'Welcome Back' : 'Create Account'}
+            </h1>
+            <p className="text-white/70">
+              {isLogin
+                ? 'Sign in to continue rating your favorites'
+                : 'Join millions of users sharing reviews'}
+            </p>
+          </div>
+
+          <div className="space-y-6">
+            {!isLogin && (
+              <div>
+                <label className="block text-white/80 text-sm font-medium mb-2">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    placeholder="John Doe"
+                    className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
+                      errors.name ? 'border-red-500' : 'border-white/20'
+                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                  />
+                </div>
+                {errors.name && (
+                  <p className="text-red-400 text-sm mt-1">{errors.name}</p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-white/80 text-sm font-medium mb-2">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="you@example.com"
+                  className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
+                    errors.email ? 'border-red-500' : 'border-white/20'
+                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                />
+              </div>
+              {errors.email && (
+                <p className="text-red-400 text-sm mt-1">{errors.email}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-white/80 text-sm font-medium mb-2">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  className={`w-full pl-12 pr-12 py-3 bg-white/5 border ${
+                    errors.password ? 'border-red-500' : 'border-white/20'
+                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-black/50 hover:text-black transition"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-red-400 text-sm mt-1">{errors.password}</p>
+              )}
+            </div>
+
+            {!isLogin && (
+              <div>
+                <label className="block text-white/80 text-sm font-medium mb-2">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black/50 w-5 h-5" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    placeholder="••••••••"
+                    className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
+                      errors.confirmPassword ? 'border-red-500' : 'border-white/20'
+                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                  />
+                </div>
+                {errors.confirmPassword && (
+                  <p className="text-red-400 text-sm mt-1">{errors.confirmPassword}</p>
+                )}
+              </div>
+            )}
+
+            {isLogin && (
+              <div className="text-right">
+                <a href="#" className="text-green-400 hover:text-green-300 text-sm transition">
+                  Forgot password?
+                </a>
+              </div>
+            )}
+
+            <button
+              onClick={handleSubmit}
+              disabled={loading}
+              className={`w-full py-3 rounded-xl font-semibold transition ${
+                loading
+                  ? 'bg-white/10 text-white/40 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-lg hover:shadow-green-500/50'
+              }`}
+            >
+              {loading ? (
+                <div className="flex items-center justify-center space-x-2">
+                  <div className="w-5 h-5 border-t-2 border-b-2 border-white rounded-full animate-spin"></div>
+                  <span>{isLogin ? 'Signing in...' : 'Creating account...'}</span>
+                </div>
+              ) : (
+                <span>{isLogin ? 'Sign In' : 'Sign Up'}</span>
+              )}
+            </button>
+          </div>
+
+          <div className="mt-6 text-center">
+            <p className="text-white/70">
+              {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
+              <button
+                onClick={switchMode}
+                className="text-green-400 hover:text-green-300 font-semibold transition"
+              >
+                {isLogin ? 'Sign Up' : 'Sign In'}
+              </button>
+            </p>
+          </div>
+        </div>
+
+        <p className="text-center text-white/50 text-sm mt-6">
+          By continuing, you agree to our{' '}
+          <a href="#" className="text-green-400 hover:text-green-300 transition">
+            Terms of Service
+          </a>{' '}
+          and{' '}
+          <a href="#" className="text-green-400 hover:text-green-300 transition">
+            Privacy Policy
+          </a>
+        </p>
+      </div>
+    </div>
+  );
+}
