@@ -27,12 +27,12 @@ export default function RatingHomePage() {
   ];
 
   const categories = [
-    { name: 'Movies', icon: '🎬', count: '15.2K', href: '/movies' },
-    { name: 'Books', icon: '📚', count: '22.8K', href: '/books' },
-    { name: 'Video Games', icon: '🎮', count: '18.5K', href: '/video-games' },
-    { name: 'Music', icon: '🎵', count: '31.4K', href: '/music' },
-    { name: 'TV Shows', icon: '📺', count: '12.7K', href: '/tv-shows' },
-    { name: 'Podcasts', icon: '🎙️', count: '9.3K', href: '/podcasts' }
+    { name: 'Movies', icon: '🎬', href: '/movies' },
+    { name: 'Books', icon: '📚', href: '/books' },
+    { name: 'Video Games', icon: '🎮', href: '/video-games' },
+    { name: 'Music', icon: '🎵', href: '/music' },
+    { name: 'TV Shows', icon: '📺', href: '/tv-shows' },
+    { name: 'Podcasts', icon: '🎙️', href: '/podcasts' }
   ];
 
   const stats = [
@@ -97,7 +97,6 @@ export default function RatingHomePage() {
             >
               <div className="text-5xl mb-3">{cat.icon}</div>
               <div className="text-xl font-semibold text-white mb-1">{cat.name}</div>
-              <div className="text-white/60">{cat.count} listings</div>
             </a>
           ))}
         </div>
