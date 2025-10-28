@@ -13,14 +13,15 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
   const { data: session } = useSession();
 
   const navItems = [
-    { name: "Home", href: "/" },
-    { name: "Movies", href: "/movies" },
-    { name: "Books", href: "/" },
-    { name: "Video Games", href: "/" },
-    { name: "Music", href: "/" },
-    { name: "TV Shows", href: "/" },
-    { name: "Podcasts", href: "/" },
-  ];
+  { name: "Home", href: "/" },
+  { name: "Movies", href: "/movies" },
+  { name: "Books", href: "/books" },
+  { name: "Video Games", href: "/" },
+  { name: "Music", href: "/" },
+  { name: "TV Shows", href: "/" },
+  { name: "Podcasts", href: "/" },
+  ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
+];
 
   return (
     <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20">

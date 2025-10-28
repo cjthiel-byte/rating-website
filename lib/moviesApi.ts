@@ -119,3 +119,33 @@ export function getUniqueGenres(movies: Movie[]): string[] {
   const allGenres = movies.flatMap(movie => movie.genres);
   return ['All', ...Array.from(new Set(allGenres)).sort()];
 }
+
+export async function fetchMovieById(movieId: string): Promise<Movie | null> {
+  try {
+    const response = await fetch(
+      `${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&language=en-US`
+    );
+    
+    if (!response.ok) {
+      return null;
+    }
+    
+    const movie = await response.json();
+    
+    return {
+      id: movie.id,
+      title: movie.title || 'Unknown Title',
+      year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
+      genres: movie.genres ? movie.genres.map((g: any) => g.name) : ['Unknown'],
+      rating: movie.vote_average ? movie.vote_average / 2 : 0,
+      reviews: movie.vote_count || 0,
+      image: movie.poster_path 
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : '🎬',
+      overview: movie.overview || '',
+    };
+  } catch (error) {
+    console.error('Error fetching movie by ID:', error);
+    return null;
+  }
+}

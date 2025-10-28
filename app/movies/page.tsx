@@ -7,10 +7,14 @@ import ItemCard from '../../components/ItemCard';
 import RatingModal from '../../components/RatingModal';
 import SearchFilter from '../../components/SearchAndFilter';
 import { fetchPopularMovies, searchMovies, getUniqueGenres, Movie } from '../../lib/moviesApi';
+import { useSearchParams } from 'next/navigation';
 import ThemeWrapper from '../../components/ThemeWrapper';
 
 export default function MoviesPage() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.get('search') || '';
+  
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [selectedMovie, setSelectedMovie] = useState<number | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedGenre, setSelectedGenre] = useState('All');
@@ -21,25 +25,12 @@ export default function MoviesPage() {
 
   const genres = getUniqueGenres(movies);
 
-  // Fetch movies on component mount
+  // Initial load or when URL search param changes
   useEffect(() => {
-    async function loadMovies() {
-      setLoading(true);
-      try {
-        const data = await fetchPopularMovies(1);
-        setMovies(data);
-        setPage(1);
-        setHasMore(data.length > 0);
-      } catch (error) {
-        console.error('Error fetching movies:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadMovies();
+    loadInitialMovies();
   }, []);
 
-  // Search movies when query changes
+  // Search when query changes
   useEffect(() => {
     if (searchQuery.trim()) {
       const searchTimer = setTimeout(async () => {
@@ -58,24 +49,26 @@ export default function MoviesPage() {
 
       return () => clearTimeout(searchTimer);
     } else {
-      async function loadMovies() {
-        setLoading(true);
-        try {
-          const data = await fetchPopularMovies(1);
-          setMovies(data);
-          setPage(1);
-          setHasMore(data.length > 0);
-        } catch (error) {
-          console.error('Error fetching movies:', error);
-        } finally {
-          setLoading(false);
-        }
-      }
-      loadMovies();
+      loadInitialMovies();
     }
   }, [searchQuery]);
 
-  // Load more movies
+  const loadInitialMovies = async () => {
+    setLoading(true);
+    try {
+      const data = urlSearch 
+        ? await searchMovies(urlSearch, 1)
+        : await fetchPopularMovies(1);
+      setMovies(data);
+      setPage(1);
+      setHasMore(data.length > 0);
+    } catch (error) {
+      console.error('Error fetching movies:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loadMore = async () => {
     setLoading(true);
     try {
@@ -102,14 +95,17 @@ export default function MoviesPage() {
   );
 
   return (
-    <ThemeWrapper theme='movies'>
+
+    <ThemeWrapper theme="movies">
       <Navbar activePage="movies" />
 
       <div className="max-w-7xl mx-auto px-6 pt-12 pb-8">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-5xl font-bold text-white mb-2">Movies</h1>
-            <p className="text-white/70 text-lg">Discover and rate the latest films</p>
+            <p className="text-white/70 text-lg">
+              {searchQuery ? `Search results for "${searchQuery}"` : 'Discover and rate the latest films'}
+            </p>
           </div>
           <div className="flex items-center space-x-4">
             <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-xl px-4 py-2">
@@ -134,7 +130,7 @@ export default function MoviesPage() {
 
         {loading && movies.length === 0 && (
           <div className="text-center py-16">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500"></div>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purples-500"></div>
             <p className="text-white/60 text-lg mt-4">Loading movies...</p>
           </div>
         )}
@@ -161,12 +157,11 @@ export default function MoviesPage() {
               ))}
             </div>
 
-            {/* Load More Button */}
             {hasMore && !loading && (
               <div className="text-center mt-12">
                 <button
                   onClick={loadMore}
-                  className="px-8 py-4 bg-gradient-to-r from-purple-500 to-red-500 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/50 transition"
+                  className="px-8 py-4 bg-gradient-to-r from-[var(--accent-from)]-500 to-[var(--accent-to)]-500 border border-white-50 text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50 transition"
                 >
                   Load More Movies
                 </button>
@@ -175,7 +170,7 @@ export default function MoviesPage() {
 
             {loading && movies.length > 0 && (
               <div className="text-center mt-12">
-                <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-purple-500"></div>
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-green-500"></div>
               </div>
             )}
           </>
@@ -186,11 +181,18 @@ export default function MoviesPage() {
             <p className="text-white/60 text-lg">No movies found matching your criteria.</p>
           </div>
         )}
+
+        {!loading && movies.length === 0 && (
+          <div className="text-center py-16">
+            <p className="text-white/60 text-lg">No movies found. Try a different search.</p>
+          </div>
+        )}
       </div>
 
       <RatingModal
         isOpen={selectedMovie !== null}
         onClose={() => setSelectedMovie(null)}
+        itemType="movie"
         item={
           selectedMovie
             ? {
@@ -205,9 +207,10 @@ export default function MoviesPage() {
             : null
         }
         onSubmit={(rating) => {
-          alert(`You rated this movie ${rating} stars!`);
+          console.log(`User rated movie ${rating} stars!`);
         }}
       />
-    </ThemeWrapper>
+      </ThemeWrapper>
+    
   );
 }
