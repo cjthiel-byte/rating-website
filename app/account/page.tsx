@@ -47,29 +47,28 @@ export default function AccountPage() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        // Validate file type - only JPEG and PNG
+        // Validate file type
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
         if (!allowedTypes.includes(file.type.toLowerCase())) {
-            setMessage({ type: 'error', text: 'Invalid file type. Only JPEG and PNG images are allowed.' });
-            e.target.value = ''; // Clear the input
+            setMessage({ type: 'error', text: 'Invalid file type. Only JPEG and PNG are allowed.' });
+            e.target.value = ''; // Clear input
             return;
         }
 
         // Validate file size (max 5MB)
         if (file.size > 5 * 1024 * 1024) {
             setMessage({ type: 'error', text: 'Image must be less than 5MB' });
-            e.target.value = ''; // Clear the input
+            e.target.value = ''; // Clear input
             return;
         }
 
-        // Preview
+        // Temporary preview while uploading (shows instantly)
         const reader = new FileReader();
         reader.onloadend = () => {
-            setAvatarPreview(reader.result as string);
+            setAvatarPreview(reader.result as string); // Base64 preview for UX only
         };
         reader.readAsDataURL(file);
 
-        // Upload
         setLoading(true);
         const formData = new FormData();
         formData.append('file', file);
@@ -82,21 +81,29 @@ export default function AccountPage() {
 
             if (response.ok) {
                 const data = await response.json();
-                await update(); // Refresh session
+
+                // ✅ Use the returned URL (e.g. "/uploads/123.png")
+                setAvatarPreview(data.image);
+
+                // ✅ Refresh the session to pull new image URL into `session.user.image`
+                await update();
+
                 setMessage({ type: 'success', text: 'Profile picture updated!' });
             } else {
                 const error = await response.text();
                 setMessage({ type: 'error', text: error || 'Failed to upload image' });
-                setAvatarPreview(session?.user?.image || null); // Reset preview
+                setAvatarPreview(session?.user?.image || null); // Reset to old image
             }
         } catch (error) {
+            console.error('Avatar upload failed', error);
             setMessage({ type: 'error', text: 'Failed to upload image' });
-            setAvatarPreview(session?.user?.image || null); // Reset preview
+            setAvatarPreview(session?.user?.image || null);
         } finally {
             setLoading(false);
-            e.target.value = ''; // Clear the input
+            e.target.value = ''; // Reset file input
         }
     };
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
