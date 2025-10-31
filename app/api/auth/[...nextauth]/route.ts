@@ -68,23 +68,35 @@ export const authOptions: NextAuthOptions = {
     signIn: "/auth",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
-        token.id = user.id
-        token.email = user.email
-        token.name = user.name
+        token.id = user.id;
+        token.email = user.email;
+        token.name = user.name;
+        token.image = user.image;
       }
-      return token
+      if (trigger === "update" && session?.user) {
+        token.name = session.user.name;
+        token.email = session.user.email;
+        token.image = session.user.image;
+      }
+      return token;
     },
+
     async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string
-        session.user.email = token.email as string
-        session.user.name = token.name as string
+      const user = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: { id: true, name: true, email: true, image: true },
+      });
+
+      if (user && session.user) {
+        session.user = user;
       }
-      return session
-    }
+
+      return session;
+    },
   },
+
   secret: process.env.NEXTAUTH_SECRET,
   debug: true, // Add this temporarily to see more error details
 }
