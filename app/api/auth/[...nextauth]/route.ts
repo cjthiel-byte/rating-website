@@ -14,7 +14,10 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" }
       },
       async authorize(credentials) {
+        console.log('Login attempt for:', credentials?.email); // Debug
+
         if (!credentials?.email || !credentials?.password) {
+          console.log('Missing credentials'); // Debug
           throw new Error("Invalid credentials")
         }
 
@@ -24,20 +27,37 @@ export const authOptions: NextAuthOptions = {
           }
         })
 
+        console.log('User found:', !!user, 'Has password:', !!user?.password); // Debug
+
         if (!user || !user?.password) {
+          console.log('User not found or no password'); // Debug
           throw new Error("Invalid credentials")
         }
+
+        console.log('Comparing passwords...'); // Debug
+        console.log('Stored password hash length:', user.password.length); // Debug
+        console.log('Provided password length:', credentials.password.length); // Debug
 
         const isCorrectPassword = await bcrypt.compare(
           credentials.password,
           user.password
         )
 
+        console.log('Password match:', isCorrectPassword); // Debug
+
         if (!isCorrectPassword) {
+          console.log('Password incorrect'); // Debug
           throw new Error("Invalid credentials")
         }
 
-        return user
+        console.log('Login successful for user:', user.id); // Debug
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+        }
       }
     })
   ],

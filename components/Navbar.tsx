@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Star, Menu, X, LogOut } from "lucide-react";
+import { Star, Menu, X, LogOut, User } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 
 interface NavbarProps {
@@ -10,24 +10,25 @@ interface NavbarProps {
 
 export default function Navbar({ activePage = "home" }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const { data: session } = useSession();
 
   const navItems = [
-  { name: "Home", href: "/" },
-  { name: "Movies", href: "/movies" },
-  { name: "Books", href: "/books" },
-  { name: "Video Games", href: "/" },
-  { name: "Music", href: "/" },
-  { name: "TV Shows", href: "/" },
-  { name: "Podcasts", href: "/" },
-  ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
-];
+    { name: "Home", href: "/" },
+    { name: "Movies", href: "/movies" },
+    { name: "Books", href: "/books" },
+    { name: "Video Games", href: "/" },
+    { name: "Music", href: "/" },
+    { name: "TV Shows", href: "/" },
+    { name: "Podcasts", href: "/" },
+    ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
+  ];
 
   return (
     <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <a href="/" className="flex items-center space-x-2">
-          <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] rounded-lg flex items-center justify-center">
+          <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center">
             <Star className="w-6 h-6 text-white fill-white" />
           </div>
           <span className="text-2xl font-bold text-white">RateIt</span>
@@ -39,39 +40,71 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             <a
               key={item.name}
               href={item.href}
-              className={`transition font-medium ${
-                activePage === item.name.toLowerCase().replace(" ", "-")
-                  ? "text-white border-b-2 border-[var(--accent-from)]"
+              className={`transition font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
+                  ? "text-white border-b-2 border-green-500"
                   : "text-white/80 hover:text-white"
-              }`}
+                }`}
             >
               {item.name}
             </a>
           ))}
+
           {session ? (
-            <>
-              <span className="text-white/80 text-sm">
-                Welcome, {session.user?.name}
-              </span>
+            <div className="relative">
               <button
-                onClick={() => signOut()}
-                className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition flex items-center space-x-2"
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                className="flex items-center space-x-2 hover:opacity-80 transition"
               >
-                <LogOut className="w-4 h-4" />
-                <span>Log Out</span>
+                {session.user?.image ? (
+                  <img
+                    src={session.user.image}
+                    alt="Profile"
+                    className="w-10 h-10 rounded-full object-cover border-2 border-green-500"
+                  />
+                ) : (
+                  <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                    <User className="w-6 h-6 text-white" />
+                  </div>
+                )}
               </button>
-            </>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-slate-800 border border-white/20 rounded-xl shadow-lg py-2 z-50">
+                  <div className="px-4 py-2 border-b border-white/10">
+                    <p className="text-white font-semibold truncate">
+                      {session.user?.name}
+                    </p>
+                    <p className="text-white/60 text-sm truncate">
+                      {session.user?.email}
+                    </p>
+                  </div>
+
+                  <a href="/account"
+                    className="block px-4 py-2 text-white/80 hover:bg-white/10 transition"
+                  >
+                    Account Settings
+                  </a>
+                  <button
+                    onClick={() => signOut()}
+                    className="w-full text-left px-4 py-2 text-white/80 hover:bg-white/10 transition flex items-center space-x-2"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
-              <a 
-                href="/auth?mode=login" 
+              <a
+                href="/auth"
                 className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
               >
                 Log In
               </a>
-              <a 
-                href="/auth?mode=signup" 
-                className="px-5 py-2 text-center border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50 transition"
+              <a
+                href="/auth"
+                className="px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition"
               >
                 Sign Up
               </a>
@@ -96,21 +129,43 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             <a
               key={item.name}
               href={item.href}
-              onClick={() => setMenuOpen(false)} // close menu on click
-              className={`block font-medium ${
-                activePage === item.name.toLowerCase().replace(" ", "-")
-                  ? "text-white border-b-2 border-[var(--accent-from)] pb-1"
+              onClick={() => setMenuOpen(false)}
+              className={`block font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
+                  ? "text-white border-b-2 border-green-500 pb-1"
                   : "text-white/80 hover:text-white"
-              }`}
+                }`}
             >
               {item.name}
             </a>
           ))}
+
           {session ? (
             <>
-              <span className="text-white/80 text-sm">
-                Welcome, {session.user?.name}
-              </span>
+              <div className="pt-4 border-t border-white/10">
+                <div className="flex items-center space-x-3 mb-4">
+                  {session.user?.image ? (
+                    <img
+                      src={session.user.image}
+                      alt="Profile"
+                      className="w-10 h-10 rounded-full object-cover border-2 border-green-500"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                      <User className="w-6 h-6 text-white" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-white font-semibold">{session.user?.name}</p>
+                    <p className="text-white/60 text-sm">{session.user?.email}</p>
+                  </div>
+                </div>
+              </div>
+
+              <a href="/account"
+                className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
+              >
+                Account Settings
+              </a>
               <button
                 onClick={() => signOut()}
                 className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition flex items-center justify-center space-x-2"
@@ -121,15 +176,15 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             </>
           ) : (
             <>
-              <a 
-                href="/auth" 
+              <a
+                href="/auth"
                 className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
               >
                 Log In
               </a>
-              <a 
-                href="/auth" 
-                className="px-5 py-2 text-center border border-white/30 bg-gradient-to-r from-[var(--accent-from)] to-[var(--accent-to)] text-white rounded-lg hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50 transition"
+              <a
+                href="/auth"
+                className="px-5 py-2 text-center bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition"
               >
                 Sign Up
               </a>
