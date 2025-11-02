@@ -57,6 +57,8 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.name,
           image: user.image,
+          ratingScale: user.ratingScale,
+          ratingPrecision: user.ratingPrecision,
         }
       }
     })
@@ -74,11 +76,15 @@ export const authOptions: NextAuthOptions = {
         token.email = user.email;
         token.name = user.name;
         token.image = user.image;
+        token.ratingScale = user.ratingScale;
+        token.ratingPrecision = user.ratingPrecision;
       }
       if (trigger === "update" && session?.user) {
         token.name = session.user.name;
         token.email = session.user.email;
         token.image = session.user.image;
+        token.ratingScale = session.user.ratingScale;
+        token.ratingPrecision = session.user.ratingPrecision;
       }
       return token;
     },
@@ -86,17 +92,30 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       const user = await prisma.user.findUnique({
         where: { id: token.id },
-        select: { id: true, name: true, email: true, image: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+          ratingScale: true,
+          ratingPrecision: true
+        },
       });
 
       if (user && session.user) {
-        session.user = user;
+        session.user = {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          ratingScale: user.ratingScale ?? undefined,
+          ratingPrecision: user.ratingPrecision ?? undefined,
+        };
       }
 
       return session;
     },
   },
-
   secret: process.env.NEXTAUTH_SECRET,
   debug: true, // Add this temporarily to see more error details
 }

@@ -25,7 +25,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
   ];
 
   return (
-    <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20">
+    <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20 relative z-50">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <a href="/" className="flex items-center space-x-2">
           <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center">
@@ -41,8 +41,8 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               key={item.name}
               href={item.href}
               className={`transition font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
-                  ? "text-white border-b-2 border-green-500"
-                  : "text-white/80 hover:text-white"
+                ? "text-white border-b-2 border-green-500"
+                : "text-white/80 hover:text-white"
                 }`}
             >
               {item.name}
@@ -131,8 +131,8 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               href={item.href}
               onClick={() => setMenuOpen(false)}
               className={`block font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
-                  ? "text-white border-b-2 border-green-500 pb-1"
-                  : "text-white/80 hover:text-white"
+                ? "text-white border-b-2 border-green-500 pb-1"
+                : "text-white/80 hover:text-white"
                 }`}
             >
               {item.name}

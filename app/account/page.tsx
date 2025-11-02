@@ -1,10 +1,10 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Lock, Camera, Save, Eye, EyeOff } from 'lucide-react';
-import Navbar from '../../components/Navbar';
+import { User, Mail, Lock, Camera, Save, Eye, EyeOff, Star, Settings } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import Navbar from '../../components/Navbar';
 
 export default function AccountPage() {
     const { data: session, status, update } = useSession();
@@ -18,6 +18,11 @@ export default function AccountPage() {
         confirmPassword: '',
     });
 
+    const [ratingSettings, setRatingSettings] = useState({
+        scale: '5',
+        precision: 'whole',
+    });
+
     const [showPasswords, setShowPasswords] = useState(false);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
@@ -27,14 +32,23 @@ export default function AccountPage() {
         if (status === 'unauthenticated') {
             router.push('/auth');
         } else if (session?.user) {
+            console.log('Session data:', session.user);
+
             setFormData(prev => ({
                 ...prev,
                 name: session.user.name || '',
                 email: session.user.email || '',
             }));
             setAvatarPreview(session.user.image || null);
+
+            const newRatingSettings = {
+                scale: session.user.ratingScale || '5',
+                precision: session.user.ratingPrecision || 'whole',
+            };
+            console.log('Loading rating settings:', newRatingSettings);
+            setRatingSettings(newRatingSettings);
         }
-    }, [status, session]);
+    }, [status, session, session?.user?.ratingScale, session?.user?.ratingPrecision, router]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({
@@ -47,25 +61,22 @@ export default function AccountPage() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        // Validate file type
         const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
         if (!allowedTypes.includes(file.type.toLowerCase())) {
             setMessage({ type: 'error', text: 'Invalid file type. Only JPEG and PNG are allowed.' });
-            e.target.value = ''; // Clear input
+            e.target.value = '';
             return;
         }
 
-        // Validate file size (max 5MB)
         if (file.size > 5 * 1024 * 1024) {
             setMessage({ type: 'error', text: 'Image must be less than 5MB' });
-            e.target.value = ''; // Clear input
+            e.target.value = '';
             return;
         }
 
-        // Temporary preview while uploading (shows instantly)
         const reader = new FileReader();
         reader.onloadend = () => {
-            setAvatarPreview(reader.result as string); // Base64 preview for UX only
+            setAvatarPreview(reader.result as string);
         };
         reader.readAsDataURL(file);
 
@@ -81,18 +92,13 @@ export default function AccountPage() {
 
             if (response.ok) {
                 const data = await response.json();
-
-                // ✅ Use the returned URL (e.g. "/uploads/123.png")
                 setAvatarPreview(data.image);
-
-                // ✅ Refresh the session to pull new image URL into `session.user.image`
                 await update();
-
                 setMessage({ type: 'success', text: 'Profile picture updated!' });
             } else {
                 const error = await response.text();
                 setMessage({ type: 'error', text: error || 'Failed to upload image' });
-                setAvatarPreview(session?.user?.image || null); // Reset to old image
+                setAvatarPreview(session?.user?.image || null);
             }
         } catch (error) {
             console.error('Avatar upload failed', error);
@@ -100,16 +106,14 @@ export default function AccountPage() {
             setAvatarPreview(session?.user?.image || null);
         } finally {
             setLoading(false);
-            e.target.value = ''; // Reset file input
+            e.target.value = '';
         }
     };
-
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setMessage(null);
 
-        // Validate password change
         if (formData.newPassword) {
             if (!formData.currentPassword) {
                 setMessage({ type: 'error', text: 'Current password is required to set a new password' });
@@ -128,6 +132,8 @@ export default function AccountPage() {
         setLoading(true);
 
         try {
+            console.log('Sending update with rating settings:', ratingSettings);
+
             const response = await fetch('/api/user/update', {
                 method: 'POST',
                 headers: {
@@ -138,11 +144,22 @@ export default function AccountPage() {
                     email: formData.email,
                     currentPassword: formData.currentPassword || undefined,
                     newPassword: formData.newPassword || undefined,
+                    ratingScale: ratingSettings.scale,
+                    ratingPrecision: ratingSettings.precision,
                 }),
             });
 
             if (response.ok) {
-                await update(); // Refresh session
+                const updatedData = await response.json();
+                console.log('Updated data from API:', updatedData);
+
+                await update();
+
+                setRatingSettings({
+                    scale: updatedData.ratingScale || '5',
+                    precision: updatedData.ratingPrecision || 'whole',
+                });
+
                 setMessage({ type: 'success', text: 'Account updated successfully!' });
                 setFormData(prev => ({
                     ...prev,
@@ -161,6 +178,14 @@ export default function AccountPage() {
         }
     };
 
+    const getPreviewRating = () => {
+        const max = parseInt(ratingSettings.scale);
+        if (ratingSettings.precision === 'decimal') {
+            return (max * 0.7).toFixed(1);
+        }
+        return Math.floor(max * 0.7).toString();
+    };
+
     if (status === 'loading') {
         return (
             <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
@@ -175,7 +200,6 @@ export default function AccountPage() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
             <Navbar activePage="account" />
-
             <div className="max-w-3xl mx-auto px-6 pt-12 pb-8">
                 <div className="mb-8 text-center">
                     <h1 className="text-5xl font-bold text-white mb-2">Account Settings</h1>
@@ -183,7 +207,6 @@ export default function AccountPage() {
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-8">
-                    {/* Profile Picture Section */}
                     <div className="flex flex-col items-center mb-8 pb-8 border-b border-white/20">
                         <div className="relative">
                             {avatarPreview ? (
@@ -197,7 +220,7 @@ export default function AccountPage() {
                                     <User className="w-16 h-16 text-white" />
                                 </div>
                             )}
-                            <label
+                            {/* <label
                                 htmlFor="avatar-upload"
                                 className="absolute bottom-0 right-0 bg-green-500 hover:bg-green-600 text-white p-3 rounded-full cursor-pointer transition shadow-lg"
                             >
@@ -209,14 +232,13 @@ export default function AccountPage() {
                                     onChange={handleAvatarChange}
                                     className="hidden"
                                 />
-                            </label>
+                            </label> */}
                         </div>
-                        <p className="text-white/60 text-sm mt-4">
-                            Click the camera icon to change your profile picture (JPEG or PNG only, max 5MB)
-                        </p>
+                        {/* <p className="text-white/60 text-sm mt-4">
+                            Click the camera icon to change your profile picture
+                        </p> */}
                     </div>
 
-                    {/* Message */}
                     {message && (
                         <div className={`mb-6 p-4 rounded-xl ${message.type === 'success'
                             ? 'bg-green-500/20 border border-green-500/50 text-green-200'
@@ -226,12 +248,10 @@ export default function AccountPage() {
                         </div>
                     )}
 
-                    {/* Form */}
                     <div className="space-y-6">
-                        {/* Name */}
                         <div>
                             <label className="block text-white/80 text-sm font-medium mb-2">
-                                Name
+                                Name / Username
                             </label>
                             <div className="relative">
                                 <User className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/50 w-5 h-5" />
@@ -245,7 +265,6 @@ export default function AccountPage() {
                             </div>
                         </div>
 
-                        {/* Email */}
                         <div>
                             <label className="block text-white/80 text-sm font-medium mb-2">
                                 Email Address
@@ -262,13 +281,119 @@ export default function AccountPage() {
                             </div>
                         </div>
 
-                        {/* Password Change Section */}
+                        <div className="pt-6 border-t border-white/20">
+                            <div className="flex items-center space-x-2 mb-4">
+                                <Settings className="w-5 h-5 text-white/80" />
+                                <h3 className="text-xl font-semibold text-white">Rating Preferences</h3>
+                            </div>
+                            <p className="text-white/60 text-sm mb-6">Customize how you rate movies, books, and games</p>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label className="block text-white/80 text-sm font-medium mb-3">
+                                        Rating Scale
+                                    </label>
+                                    <div className="space-y-2">
+                                        <label className="flex items-center p-3 bg-white/5 border border-white/20 rounded-xl cursor-pointer hover:bg-white/10 transition">
+                                            <input
+                                                type="radio"
+                                                name="scale"
+                                                value="5"
+                                                checked={ratingSettings.scale === '5'}
+                                                onChange={(e) => setRatingSettings({ ...ratingSettings, scale: e.target.value })}
+                                                className="mr-3"
+                                            />
+                                            <div className="flex items-center justify-between w-full">
+                                                <span className="text-white">1-5 Stars</span>
+                                                <div className="flex">
+                                                    {[1, 2, 3, 4, 5].map(i => (
+                                                        <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </label>
+                                        <label className="flex items-center p-3 bg-white/5 border border-white/20 rounded-xl cursor-pointer hover:bg-white/10 transition">
+                                            <input
+                                                type="radio"
+                                                name="scale"
+                                                value="10"
+                                                checked={ratingSettings.scale === '10'}
+                                                onChange={(e) => setRatingSettings({ ...ratingSettings, scale: e.target.value })}
+                                                className="mr-3"
+                                            />
+                                            <div className="flex items-center justify-between w-full">
+                                                <span className="text-white">1-10 Stars</span>
+                                                <div className="flex">
+                                                    {[1, 2, 3, 4, 5].map(i => (
+                                                        <Star key={i} className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                                    ))}
+                                                    <span className="text-white/50 text-xs mx-1">...</span>
+                                                    {[6, 7, 8, 9, 10].map(i => (
+                                                        <Star key={i} className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-white/80 text-sm font-medium mb-3">
+                                        Rating Precision
+                                    </label>
+                                    <div className="space-y-2">
+                                        <label className="flex items-center p-3 bg-white/5 border border-white/20 rounded-xl cursor-pointer hover:bg-white/10 transition">
+                                            <input
+                                                type="radio"
+                                                name="precision"
+                                                value="whole"
+                                                checked={ratingSettings.precision === 'whole'}
+                                                onChange={(e) => setRatingSettings({ ...ratingSettings, precision: e.target.value })}
+                                                className="mr-3"
+                                            />
+                                            <div>
+                                                <span className="text-white block">Whole Numbers</span>
+                                                <span className="text-white/50 text-xs">1, 2, 3, 4, {ratingSettings.scale}</span>
+                                            </div>
+                                        </label>
+                                        <label className="flex items-center p-3 bg-white/5 border border-white/20 rounded-xl cursor-pointer hover:bg-white/10 transition">
+                                            <input
+                                                type="radio"
+                                                name="precision"
+                                                value="decimal"
+                                                checked={ratingSettings.precision === 'decimal'}
+                                                onChange={(e) => setRatingSettings({ ...ratingSettings, precision: e.target.value })}
+                                                className="mr-3"
+                                            />
+                                            <div>
+                                                <span className="text-white block">Decimals</span>
+                                                <span className="text-white/50 text-xs">3.5, 7.5, 8.0, etc.</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-white/80 text-sm font-medium mb-1">Preview</p>
+                                        <p className="text-white/60 text-xs">Example rating: {getPreviewRating()} out of {ratingSettings.scale}</p>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                        <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
+                                        <span className="text-white font-semibold text-lg">{getPreviewRating()}</span>
+                                        <span className="text-white/50">/ {ratingSettings.scale}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="pt-6 border-t border-white/20">
                             <h3 className="text-xl font-semibold text-white mb-4">Change Password</h3>
                             <p className="text-white/60 text-sm mb-4">Leave blank if you don't want to change your password</p>
 
                             <div className="space-y-4">
-                                {/* Current Password */}
                                 <div>
                                     <label className="block text-white/80 text-sm font-medium mb-2">
                                         Current Password
@@ -293,7 +418,6 @@ export default function AccountPage() {
                                     </div>
                                 </div>
 
-                                {/* New Password */}
                                 <div>
                                     <label className="block text-white/80 text-sm font-medium mb-2">
                                         New Password
@@ -311,7 +435,6 @@ export default function AccountPage() {
                                     </div>
                                 </div>
 
-                                {/* Confirm New Password */}
                                 <div>
                                     <label className="block text-white/80 text-sm font-medium mb-2">
                                         Confirm New Password
@@ -331,7 +454,6 @@ export default function AccountPage() {
                             </div>
                         </div>
 
-                        {/* Save Button */}
                         <button
                             onClick={handleSubmit}
                             disabled={loading}

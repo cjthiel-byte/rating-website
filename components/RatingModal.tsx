@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { Star, X } from 'lucide-react';
+import { Star, X, CheckCircle, XCircle } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 
 interface RatingModalProps {
@@ -13,11 +13,18 @@ interface RatingModalProps {
     subtitle?: string;
     year?: number;
     rating: number;
+    tmdbRating?: number; // Add original TMDB rating
     reviews: number;
     image: string;
   } | null;
-  itemType: string; // 'movie', 'book', 'game', etc.
+  itemType: string;
   onSubmit?: (rating: number) => void;
+}
+
+interface ToastState {
+  show: boolean;
+  message: string;
+  type: 'success' | 'error';
 }
 
 export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit }: RatingModalProps) {
@@ -27,6 +34,19 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   const [review, setReview] = useState('');
   const [loading, setLoading] = useState(false);
   const [existingRating, setExistingRating] = useState<any>(null);
+  const [toast, setToast] = useState<ToastState>({ show: false, message: '', type: 'success' });
+
+  // Get user's rating preferences
+  const userScale = session?.user?.ratingScale || '5';
+  const maxRating = parseInt(userScale);
+  const useDecimals = session?.user?.ratingPrecision === 'decimal';
+
+  const showToast = (message: string, type: 'success' | 'error') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast({ show: false, message: '', type: 'success' });
+    }, 3000);
+  };
 
   // Fetch existing rating when modal opens
   useEffect(() => {
@@ -47,7 +67,21 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
         const data = await response.json();
         if (data) {
           setExistingRating(data);
-          setUserRating(data.rating);
+
+          // Convert the rating from its original scale to current user's scale
+          const originalScale = parseInt(data.ratingScale || '5');
+          const currentScale = parseInt(userScale);
+
+          let convertedRating = data.rating;
+
+          // Only convert if scales are different
+          if (originalScale !== currentScale) {
+            convertedRating = (data.rating / originalScale) * currentScale;
+            // Round to 1 decimal place
+            convertedRating = Math.round(convertedRating * 10) / 10;
+          }
+
+          setUserRating(convertedRating);
           setReview(data.review || '');
         }
       }
@@ -60,8 +94,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     if (userRating === 0) return;
 
     if (!session?.user) {
-      alert('Please log in to rate items');
-      window.location.href = '/auth';
+      showToast('Please log in to rate items', 'error');
+      setTimeout(() => {
+        window.location.href = '/auth';
+      }, 1500);
       return;
     }
 
@@ -77,6 +113,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
           itemId: item?.id,
           itemType,
           rating: userRating,
+          ratingScale: userScale,  // Add this to save the scale used
           review: review || null,
         }),
       });
@@ -87,21 +124,24 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
       const savedRating = await response.json();
       setExistingRating(savedRating);
-      
+
       if (onSubmit) {
         onSubmit(userRating);
       }
 
-      alert(
-        existingRating 
-          ? 'Rating updated successfully!' 
-          : 'Rating saved successfully!'
+      showToast(
+        existingRating
+          ? 'Rating updated successfully! 🎉'
+          : 'Rating added successfully! 🎉',
+        'success'
       );
-      
-      handleClose();
+
+      setTimeout(() => {
+        handleClose();
+      }, 1500);
     } catch (error) {
       console.error('Error saving rating:', error);
-      alert('Failed to save rating. Please try again.');
+      showToast('Failed to save rating. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -115,128 +155,245 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     onClose();
   };
 
+  // Handle star click for whole numbers
+  const handleStarClick = (star: number) => {
+    if (!useDecimals) {
+      setUserRating(star);
+    }
+  };
+
+  // Handle click within star for decimal ratings
+  const handleStarDecimalClick = (star: number, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!useDecimals) {
+      setUserRating(star);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const starWidth = rect.width;
+    const percentage = clickX / starWidth;
+
+    // Round to nearest 0.5
+    let decimalRating;
+    if (percentage < 0.25) {
+      decimalRating = star - 0.5;
+    } else if (percentage < 0.75) {
+      decimalRating = star;
+    } else {
+      decimalRating = star + 0.5;
+    }
+
+    // Clamp between 0.5 and maxRating
+    decimalRating = Math.max(0.5, Math.min(maxRating, decimalRating));
+    setUserRating(decimalRating);
+  };
+
+  // Handle hover for whole numbers
+  const handleStarHover = (star: number, e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!useDecimals) {
+      setHoverRating(star);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hoverX = e.clientX - rect.left;
+    const starWidth = rect.width;
+    const percentage = hoverX / starWidth;
+
+    let decimalHover;
+    if (percentage < 0.25) {
+      decimalHover = star - 0.5;
+    } else if (percentage < 0.75) {
+      decimalHover = star;
+    } else {
+      decimalHover = star + 0.5;
+    }
+
+    decimalHover = Math.max(0.5, Math.min(maxRating, decimalHover));
+    setHoverRating(decimalHover);
+  };
+
+  // Calculate star fill percentage
+  const getStarFillPercentage = (starIndex: number, rating: number) => {
+    if (rating >= starIndex) return 100;
+    if (rating < starIndex - 1) return 0;
+    return (rating - (starIndex - 1)) * 100;
+  };
+
+  const displayRating = hoverRating || userRating;
+
   if (!isOpen || !item) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-gradient-to-br from-[var(--accent-from)]-800 to-[var(--accent-to)]-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto">
-        <button
-          onClick={handleClose}
-          className="absolute top-4 right-4 text-white/60 hover:text-white transition"
-        >
-          <X className="w-6 h-6" />
-        </button>
-
-        <div className="text-center mb-6">
-          <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden">
-  {typeof item.image === 'string' && item.image.startsWith('http') ? (
-    <img src={item.image} alt={item.title} className="pt-4 max-h-full max-w-full object-contain" />
-  ) : (
-    <span>{item.image}</span>
-  )}
-</div>
-          <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
-          {item.subtitle && (
-            <p className="text-white/70">
-              {item.subtitle}
-              {item.year && ` • ${item.year}`}
-            </p>
-          )}
+    <>
+      {/* Toast Notification */}
+      {toast.show && (
+        <div className="fixed top-6 right-6 z-[100] animate-slideIn">
+          <div className={`
+            flex items-center space-x-3 px-6 py-4 rounded-xl shadow-2xl backdrop-blur-lg border
+            ${toast.type === 'success'
+              ? 'bg-green-500/20 border-green-500/50 text-green-200'
+              : 'bg-red-500/20 border-red-500/50 text-red-200'
+            }
+            min-w-[300px] max-w-md
+          `}>
+            {toast.type === 'success' ? (
+              <CheckCircle className="w-6 h-6 flex-shrink-0" />
+            ) : (
+              <XCircle className="w-6 h-6 flex-shrink-0" />
+            )}
+            <p className="flex-1 font-medium">{toast.message}</p>
+            <button
+              onClick={() => setToast({ show: false, message: '', type: 'success' })}
+              className="text-white/60 hover:text-white transition flex-shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
+      )}
 
-        <div className="bg-white/5 rounded-xl p-6 mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-white/80">Average Rating</span>
-            <div className="flex items-center space-x-2">
-              <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-              <span className="text-white font-semibold">{item.rating}</span>
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div className="bg-gradient-to-br from-[var(--accent-from)]-800 to-[var(--accent-to)]-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto">
+          <button
+            onClick={handleClose}
+            className="absolute top-4 right-4 text-white/60 hover:text-white transition"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          <div className="text-center mb-6">
+            <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden">
+              {typeof item.image === 'string' && item.image.startsWith('http') ? (
+                <img src={item.image} alt={item.title} className="pt-4 max-h-full max-w-full object-contain" />
+              ) : (
+                <span>{item.image}</span>
+              )}
             </div>
+            <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
+            {item.subtitle && (
+              <p className="text-white/70">
+                {item.subtitle}
+                {item.year && ` • ${item.year}`}
+              </p>
+            )}
           </div>
-          <p className="text-white/60 text-sm">
-            Based on {item.reviews.toLocaleString()} reviews
-          </p>
-        </div>
 
-        {existingRating && (
-          <div className="bg-[var(--accent-from)]-500/20 border border-[var(--accent-from)]-500/50 rounded-xl p-4 mb-6">
-            <p className="text-green-200 text-sm">
-              You previously rated this {existingRating.rating} star{existingRating.rating !== 1 ? 's' : ''}
-            </p>
-          </div>
-        )}
-
-        <div className="text-center mb-6">
-          <h3 className="text-white font-semibold mb-4 text-lg">
-            {existingRating ? 'Update Your Rating' : 'Rate This'}
-          </h3>
-          <div className="flex justify-center space-x-2">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                key={star}
-                onMouseEnter={() => setHoverRating(star)}
-                onMouseLeave={() => setHoverRating(0)}
-                onClick={() => setUserRating(star)}
-                className="transition-transform hover:scale-110"
-              >
-                <Star
-                  className={`w-12 h-12 ${
-                    star <= (hoverRating || userRating)
-                      ? 'text-yellow-400 fill-yellow-400'
-                      : 'text-white/30'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-          {userRating > 0 && (
-            <p className="text-white mt-4 font-semibold">
-              {userRating} star{userRating !== 1 ? 's' : ''}!
-            </p>
-          )}
-        </div>
-
-        {/* Optional Review */}
-        <div className="mb-6">
-          <label className="block text-white/80 text-sm font-medium mb-2">
-            Add a review (optional)
-          </label>
-          <textarea
-            value={review}
-            onChange={(e) => setReview(e.target.value)}
-            placeholder="Share your thoughts..."
-            rows={4}
-            className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition resize-none"
-          />
-        </div>
-
-        <button
-          onClick={handleSubmit}
-          disabled={userRating === 0 || loading}
-          className={`w-full py-3 rounded-xl font-semibold transition ${
-            userRating > 0 && !loading
-              ? 'bg-gradient-to-r from-[var(--accent-from)]-500 to-[var(--accent-to)]-500 border border-white/20 text-white hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50'
-              : 'bg-white/10 text-white/40 cursor-not-allowed'
-          }`}
-        >
-          {loading ? (
-            <div className="flex items-center justify-center space-x-2">
-              <div className="w-5 h-5 border-t-2 border-b-2 border-white rounded-full animate-spin"></div>
-              <span>Saving...</span>
+          <div className="bg-white/5 rounded-xl p-6 mb-6">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-white/80">Average Rating</span>
+              <div className="flex items-center space-x-2">
+                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                <span className="text-white font-semibold">
+                  {item.rating % 1 === 0 ? item.rating.toFixed(0) : item.rating.toFixed(1)}
+                </span>
+                <span className="text-white/50">/ {maxRating}</span>
+              </div>
             </div>
-          ) : (
-            <span>{existingRating ? 'Update Rating' : 'Submit Rating'}</span>
-          )}
-        </button>
+            <p className="text-white/60 text-sm">
+              Based on {item.reviews.toLocaleString()} reviews
+            </p>
+          </div>
 
-        {!session?.user && (
-          <p className="text-center text-white/60 text-sm mt-4">
-            <a href="/auth" className="text-white-400 hover:text-white-300">
-              Log in
-            </a>{' '}
-            to save your ratings
-          </p>
-        )}
+          {existingRating && (
+            <div className="bg-[var(--accent-from)]-500/20 border border-[var(--accent-from)]-500/50 rounded-xl p-4 mb-6">
+              <p className="text-green-200 text-sm">
+                You previously rated this {existingRating.rating} out of {existingRating.ratingScale || '5'}
+                {parseInt(existingRating.ratingScale || '5') !== maxRating && (
+                  <span className="block mt-1 text-green-300/80">
+                    (converted to {userRating} out of {maxRating} for your current scale)
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+
+          <div className="text-center mb-6">
+            <h3 className="text-white font-semibold mb-2 text-lg">
+              {existingRating ? 'Update Your Rating' : 'Rate This'}
+            </h3>
+            <p className="text-white/60 text-sm mb-4">
+              {useDecimals
+                ? `Click on a star to rate (0.5 - ${maxRating})`
+                : `Click on a star to rate (1 - ${maxRating})`
+              }
+            </p>
+
+            <div className="flex justify-center space-x-2">
+              {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => {
+                const fillPercentage = getStarFillPercentage(star, displayRating);
+
+                return (
+                  <button
+                    key={star}
+                    onMouseEnter={(e) => handleStarHover(star, e)}
+                    onMouseMove={(e) => handleStarHover(star, e)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    onClick={(e) => handleStarDecimalClick(star, e)}
+                    className="transition-transform hover:scale-110 relative"
+                  >
+                    <Star className={`w-${maxRating === 10 ? '10' : '12'} h-${maxRating === 10 ? '10' : '12'} text-white/30`} />
+
+                    <div
+                      className="absolute inset-0 overflow-hidden"
+                      style={{ clipPath: `inset(0 ${100 - fillPercentage}% 0 0)` }}
+                    >
+                      <Star className={`w-${maxRating === 10 ? '10' : '12'} h-${maxRating === 10 ? '10' : '12'} text-yellow-400 fill-yellow-400`} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {userRating > 0 && (
+              <p className="text-white mt-4 font-semibold">
+                {useDecimals ? userRating.toFixed(1) : userRating} out of {maxRating}!
+              </p>
+            )}
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-white/80 text-sm font-medium mb-2">
+              Add a review (optional)
+            </label>
+            <textarea
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              placeholder="Share your thoughts..."
+              rows={4}
+              className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition resize-none"
+            />
+          </div>
+
+          <button
+            onClick={handleSubmit}
+            disabled={userRating === 0 || loading}
+            className={`w-full py-3 rounded-xl font-semibold transition ${userRating > 0 && !loading
+                ? 'bg-gradient-to-r from-[var(--accent-from)]-500 to-[var(--accent-to)]-500 border border-white/20 text-white hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50'
+                : 'bg-white/10 text-white/40 cursor-not-allowed'
+              }`}
+          >
+            {loading ? (
+              <div className="flex items-center justify-center space-x-2">
+                <div className="w-5 h-5 border-t-2 border-b-2 border-white rounded-full animate-spin"></div>
+                <span>Saving...</span>
+              </div>
+            ) : (
+              <span>{existingRating ? 'Update Rating' : 'Submit Rating'}</span>
+            )}
+          </button>
+
+          {!session?.user && (
+            <p className="text-center text-white/60 text-sm mt-4">
+              <a href="/auth" className="text-white-400 hover:text-white-300">
+                Log in
+              </a>{' '}
+              to save your ratings
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
