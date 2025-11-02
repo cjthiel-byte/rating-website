@@ -13,14 +13,24 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { itemId, itemType, rating, review } = body
+    const { itemId, itemType, rating, ratingScale, review } = body;
 
-    if (!itemId || !itemType || !rating) {
+    if (!itemId || !itemType || rating === undefined || rating === null) {
       return new NextResponse("Missing required fields", { status: 400 })
     }
 
-    if (rating < 1 || rating > 5) {
-      return new NextResponse("Rating must be between 1 and 5", { status: 400 })
+    // Get user's rating scale preference
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { ratingScale: true, ratingPrecision: true }
+    })
+
+    const maxRating = parseInt(user?.ratingScale || '5')
+    const minRating = user?.ratingPrecision === 'decimal' ? 0.5 : 1
+
+    // Validate rating based on user's preferences
+    if (rating < minRating || rating > maxRating) {
+      return new NextResponse(`Rating must be between ${minRating} and ${maxRating}`, { status: 400 })
     }
 
     // Check if rating already exists
@@ -44,6 +54,7 @@ export async function POST(request: Request) {
         },
         data: {
           rating,
+          ratingScale: ratingScale || user?.ratingScale || '5', // Add this
           review: review || null,
         }
       })
@@ -55,6 +66,7 @@ export async function POST(request: Request) {
           itemId: itemId.toString(),
           itemType,
           rating,
+          ratingScale: ratingScale || user?.ratingScale || '5', // Add this
           review: review || null,
         }
       })

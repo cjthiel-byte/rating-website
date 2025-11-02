@@ -28,8 +28,9 @@ export interface Movie {
   id: number;
   title: string;
   year: number;
-  genres: string[]; // Changed from genre to genres (array)
+  genres: string[];
   rating: number;
+  tmdbRating?: number;
   reviews: number;
   director?: string;
   duration?: string;
@@ -44,31 +45,60 @@ function mapGenres(genreIds: number[]): string[] {
   return genreIds.map(id => GENRE_MAP[id] || 'Unknown').filter(g => g !== 'Unknown');
 }
 
-export async function fetchPopularMovies(page: number = 1): Promise<Movie[]> {
+// Convert TMDB rating (0-10) to user's preferred scale
+export function convertTMDBRating(
+  tmdbRating: number,
+  userScale: string = '5',
+  userPrecision: string = 'whole'
+): number {
+  const scale = parseInt(userScale);
+
+  // TMDB ratings are 0-10, convert to user's scale
+  // Always preserve decimal precision from TMDB
+  let converted = (tmdbRating / 10) * scale;
+
+  // Always round to 1 decimal place to preserve precision
+  converted = Math.round(converted * 10) / 10;
+
+  // Only apply whole number rounding if user preference is whole
+  if (userPrecision === 'whole') {
+    return Math.round(converted);
+  }
+
+  return converted;
+}
+
+export async function fetchPopularMovies(
+  page: number = 1,
+  userScale: string = '5',
+  userPrecision: string = 'whole'
+): Promise<Movie[]> {
   try {
     const response = await fetch(
       `${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US&page=${page}`
     );
-    
+
     if (!response.ok) {
       throw new Error(`API error: ${response.status}`);
     }
-    
+
     const data = await response.json();
-    
+
     if (!data.results || !Array.isArray(data.results)) {
       console.error('Invalid API response:', data);
       return [];
     }
-    
+
     return data.results.map((movie: any) => ({
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
       genres: mapGenres(movie.genre_ids),
-      rating: movie.vote_average ? movie.vote_average / 2 : 0,
+      rating: movie.vote_average
+        ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
+        : 0,
       reviews: movie.vote_count || 0,
-      image: movie.poster_path 
+      image: movie.poster_path
         ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : '🎬',
       overview: movie.overview || '',
@@ -79,31 +109,38 @@ export async function fetchPopularMovies(page: number = 1): Promise<Movie[]> {
   }
 }
 
-export async function searchMovies(query: string, page: number = 1): Promise<Movie[]> {
+export async function searchMovies(
+  query: string,
+  page: number = 1,
+  userScale: string = '5',
+  userPrecision: string = 'whole'
+): Promise<Movie[]> {
   try {
     const response = await fetch(
       `${BASE_URL}/search/movie?api_key=${API_KEY}&language=en-US&query=${encodeURIComponent(query)}&page=${page}`
     );
-    
+
     if (!response.ok) {
       throw new Error(`API error: ${response.status}`);
     }
-    
+
     const data = await response.json();
-    
+
     if (!data.results || !Array.isArray(data.results)) {
       console.error('Invalid API response:', data);
       return [];
     }
-    
+
     return data.results.map((movie: any) => ({
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
       genres: mapGenres(movie.genre_ids),
-      rating: movie.vote_average ? movie.vote_average / 2 : 0,
+      rating: movie.vote_average
+        ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
+        : 0,
       reviews: movie.vote_count || 0,
-      image: movie.poster_path 
+      image: movie.poster_path
         ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : '🎬',
       overview: movie.overview || '',
@@ -120,26 +157,32 @@ export function getUniqueGenres(movies: Movie[]): string[] {
   return ['All', ...Array.from(new Set(allGenres)).sort()];
 }
 
-export async function fetchMovieById(movieId: string): Promise<Movie | null> {
+export async function fetchMovieById(
+  movieId: string,
+  userScale: string = '5',
+  userPrecision: string = 'whole'
+): Promise<Movie | null> {
   try {
     const response = await fetch(
       `${BASE_URL}/movie/${movieId}?api_key=${API_KEY}&language=en-US`
     );
-    
+
     if (!response.ok) {
       return null;
     }
-    
+
     const movie = await response.json();
-    
+
     return {
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
       genres: movie.genres ? movie.genres.map((g: any) => g.name) : ['Unknown'],
-      rating: movie.vote_average ? movie.vote_average / 2 : 0,
+      rating: movie.vote_average
+        ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
+        : 0,
       reviews: movie.vote_count || 0,
-      image: movie.poster_path 
+      image: movie.poster_path
         ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
         : '🎬',
       overview: movie.overview || '',

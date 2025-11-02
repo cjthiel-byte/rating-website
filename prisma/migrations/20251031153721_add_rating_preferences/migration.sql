@@ -6,6 +6,8 @@ CREATE TABLE "User" (
     "emailVerified" DATETIME,
     "image" TEXT,
     "password" TEXT,
+    "ratingScale" TEXT DEFAULT '5',
+    "ratingPrecision" TEXT DEFAULT 'whole',
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL
 );

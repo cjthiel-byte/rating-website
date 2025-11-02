@@ -8,17 +8,19 @@ generator client {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?
-  password      String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  accounts      Account[]
-  sessions      Session[]
-  ratings       Rating[]
+  id               String    @id @default(cuid())
+  name             String?
+  email            String    @unique
+  emailVerified    DateTime?
+  image            String?
+  password         String?
+  ratingScale      String?   @default("5")
+  ratingPrecision  String?   @default("whole")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  accounts         Account[]
+  sessions         Session[]
+  ratings          Rating[]
 }
 
 model Account {
@@ -57,15 +59,16 @@ model VerificationToken {
 }
 
 model Rating {
-  id        String   @id @default(cuid())
-  userId    String
-  itemId    String
-  itemType  String   // 'movie', 'book', 'game', etc.
-  rating    Int
-  review    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String   @id @default(cuid())
+  userId          String
+  itemId          String
+  itemType        String
+  rating          Float
+  ratingScale     String   @default("5")  // Add this field
+  review          String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, itemId, itemType])
 }

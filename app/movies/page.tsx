@@ -9,11 +9,13 @@ import SearchFilter from '../../components/SearchAndFilter';
 import { fetchPopularMovies, searchMovies, getUniqueGenres, Movie } from '../../lib/moviesApi';
 import { useSearchParams } from 'next/navigation';
 import ThemeWrapper from '../../components/ThemeWrapper';
+import { useSession } from 'next-auth/react';
 
 export default function MoviesPage() {
+  const { data: session } = useSession();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
-  
+
   const [searchQuery, setSearchQuery] = useState(urlSearch);
   const [selectedMovie, setSelectedMovie] = useState<number | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -23,12 +25,16 @@ export default function MoviesPage() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
+  // Get user's rating preferences
+  const userScale = session?.user?.ratingScale || '5';
+  const userPrecision = session?.user?.ratingPrecision || 'whole';
+
   const genres = getUniqueGenres(movies);
 
   // Initial load or when URL search param changes
   useEffect(() => {
     loadInitialMovies();
-  }, []);
+  }, [userScale, userPrecision]); // Reload when preferences change
 
   // Search when query changes
   useEffect(() => {
@@ -36,7 +42,7 @@ export default function MoviesPage() {
       const searchTimer = setTimeout(async () => {
         setLoading(true);
         try {
-          const data = await searchMovies(searchQuery, 1);
+          const data = await searchMovies(searchQuery, 1, userScale, userPrecision);
           setMovies(data);
           setPage(1);
           setHasMore(data.length > 0);
@@ -51,14 +57,14 @@ export default function MoviesPage() {
     } else {
       loadInitialMovies();
     }
-  }, [searchQuery]);
+  }, [searchQuery, userScale, userPrecision]);
 
   const loadInitialMovies = async () => {
     setLoading(true);
     try {
-      const data = urlSearch 
-        ? await searchMovies(urlSearch, 1)
-        : await fetchPopularMovies(1);
+      const data = urlSearch
+        ? await searchMovies(urlSearch, 1, userScale, userPrecision)
+        : await fetchPopularMovies(1, userScale, userPrecision);
       setMovies(data);
       setPage(1);
       setHasMore(data.length > 0);
@@ -73,10 +79,10 @@ export default function MoviesPage() {
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const newMovies = searchQuery.trim() 
-        ? await searchMovies(searchQuery, nextPage)
-        : await fetchPopularMovies(nextPage);
-      
+      const newMovies = searchQuery.trim()
+        ? await searchMovies(searchQuery, nextPage, userScale, userPrecision)
+        : await fetchPopularMovies(nextPage, userScale, userPrecision);
+
       if (newMovies.length > 0) {
         setMovies([...movies, ...newMovies]);
         setPage(nextPage);
@@ -90,12 +96,16 @@ export default function MoviesPage() {
     }
   };
 
-  const filteredMovies = movies.filter(movie => 
+  const filteredMovies = movies.filter(movie =>
     selectedGenre === 'All' || movie.genres.includes(selectedGenre)
   );
 
-  return (
+  // Format rating for display
+  const formatRating = (rating: number): string => {
+    return userPrecision === 'decimal' ? rating.toFixed(1) : Math.round(rating).toString();
+  };
 
+  return (
     <ThemeWrapper theme="movies">
       <Navbar activePage="movies" />
 
@@ -105,6 +115,9 @@ export default function MoviesPage() {
             <h1 className="text-5xl font-bold text-white mb-2">Movies</h1>
             <p className="text-white/70 text-lg">
               {searchQuery ? `Search results for "${searchQuery}"` : 'Discover and rate the latest films'}
+            </p>
+            <p className="text-white/50 text-sm mt-1">
+              Ratings shown in {userScale}-star scale ({userPrecision === 'decimal' ? 'with decimals' : 'whole numbers'})
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -149,10 +162,11 @@ export default function MoviesPage() {
                   reviews={movie.reviews}
                   subtitle={movie.director}
                   duration={movie.duration}
-                  image={typeof movie.image === 'string' && movie.image.startsWith('http') 
-                    ? movie.image 
+                  image={typeof movie.image === 'string' && movie.image.startsWith('http')
+                    ? movie.image
                     : '🎬'}
                   onClick={setSelectedMovie}
+                  maxRating={parseInt(userScale)}
                 />
               ))}
             </div>
@@ -196,21 +210,21 @@ export default function MoviesPage() {
         item={
           selectedMovie
             ? {
-                id: selectedMovie,
-                title: movies.find((m) => m.id === selectedMovie)?.title || '',
-                subtitle: movies.find((m) => m.id === selectedMovie)?.director,
-                year: movies.find((m) => m.id === selectedMovie)?.year,
-                rating: movies.find((m) => m.id === selectedMovie)?.rating || 0,
-                reviews: movies.find((m) => m.id === selectedMovie)?.reviews || 0,
-                image: movies.find((m) => m.id === selectedMovie)?.image || '🎬',
-              }
+              id: selectedMovie,
+              title: movies.find((m) => m.id === selectedMovie)?.title || '',
+              subtitle: movies.find((m) => m.id === selectedMovie)?.director,
+              year: movies.find((m) => m.id === selectedMovie)?.year,
+              rating: movies.find((m) => m.id === selectedMovie)?.rating || 0,
+              tmdbRating: movies.find((m) => m.id === selectedMovie)?.tmdbRating || 0, // Add this line
+              reviews: movies.find((m) => m.id === selectedMovie)?.reviews || 0,
+              image: movies.find((m) => m.id === selectedMovie)?.image || '🎬',
+            }
             : null
         }
         onSubmit={(rating) => {
           console.log(`User rated movie ${rating} stars!`);
         }}
       />
-      </ThemeWrapper>
-    
+    </ThemeWrapper>
   );
 }
