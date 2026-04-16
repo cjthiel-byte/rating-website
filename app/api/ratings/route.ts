@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     })
 
     const maxRating = parseInt(user?.ratingScale || '5')
-    const minRating = user?.ratingPrecision === 'decimal' ? 0.5 : 1
+    const minRating = user?.ratingPrecision === 'decimal' ? 0.1 : 1
 
     // Validate rating based on user's preferences
     if (rating < minRating || rating > maxRating) {

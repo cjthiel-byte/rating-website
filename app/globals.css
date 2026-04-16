@@ -20,6 +20,15 @@
   --accent-shadow: #33200080;
 }
 
+/* Music Theme */
+[data-theme="music"] {
+  --accent-from: #38bdf8;
+  /* sky-400 */
+  --accent-to: #67e8f9;
+  /* cyan-300 */
+  --accent-shadow: #0ea5e980;
+}
+
 @keyframes slideIn {
   from {
     transform: translateX(100%);

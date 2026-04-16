@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
-import { Star, X, CheckCircle, XCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Star, X, CheckCircle, XCircle, Play, Pause } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 
 interface RatingModalProps {
@@ -13,9 +13,11 @@ interface RatingModalProps {
     subtitle?: string;
     year?: number;
     rating: number;
-    tmdbRating?: number; // Add original TMDB rating
+    tmdbRating?: number;
     reviews: number;
     image: string;
+    artistHref?: string; // when set, subtitle renders as a link to the artist page
+    previewUrl?: string; // 30-second iTunes audio preview
   } | null;
   itemType: string;
   onSubmit?: (rating: number) => void;
@@ -36,6 +38,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   const [existingRating, setExistingRating] = useState<any>(null);
   const [toast, setToast] = useState<ToastState>({ show: false, message: '', type: 'success' });
 
+  // Audio preview
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [previewProgress, setPreviewProgress] = useState(0);
+
   // Get user's rating preferences
   const userScale = session?.user?.ratingScale || '5';
   const maxRating = parseInt(userScale);
@@ -46,6 +53,42 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     setTimeout(() => {
       setToast({ show: false, message: '', type: 'success' });
     }, 3000);
+  };
+
+  const stopPreview = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.ontimeupdate = null;
+      audioRef.current.onended = null;
+      audioRef.current = null;
+    }
+    setIsPlaying(false);
+    setPreviewProgress(0);
+  }, []);
+
+  // Stop audio when modal closes or item changes
+  useEffect(() => {
+    if (!isOpen) stopPreview();
+  }, [isOpen, stopPreview]);
+
+  useEffect(() => () => stopPreview(), [stopPreview]);
+
+  const togglePreview = () => {
+    if (!item?.previewUrl) return;
+    if (isPlaying) {
+      stopPreview();
+      return;
+    }
+    stopPreview();
+    const audio = new Audio(item.previewUrl);
+    audioRef.current = audio;
+    audio.ontimeupdate = () => {
+      if (audio.duration) setPreviewProgress(audio.currentTime / audio.duration);
+    };
+    audio.onended = () => { setIsPlaying(false); setPreviewProgress(0); };
+    audio.play().catch(() => stopPreview());
+    setIsPlaying(true);
+    setPreviewProgress(0);
   };
 
   // Fetch existing rating when modal opens
@@ -148,6 +191,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   };
 
   const handleClose = () => {
+    stopPreview();
     setUserRating(0);
     setHoverRating(0);
     setReview('');
@@ -171,21 +215,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
-    const starWidth = rect.width;
-    const percentage = clickX / starWidth;
+    const percentage = Math.min(1, Math.max(0, clickX / rect.width));
 
-    // Round to nearest 0.5
-    let decimalRating;
-    if (percentage < 0.25) {
-      decimalRating = star - 0.5;
-    } else if (percentage < 0.75) {
-      decimalRating = star;
-    } else {
-      decimalRating = star + 0.5;
-    }
-
-    // Clamp between 0.5 and maxRating
-    decimalRating = Math.max(0.5, Math.min(maxRating, decimalRating));
+    // Map position within star to a value, e.g. star=3 at 60% → 2.6
+    const raw = (star - 1) + percentage;
+    const decimalRating = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
     setUserRating(decimalRating);
   };
 
@@ -198,19 +232,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
     const rect = e.currentTarget.getBoundingClientRect();
     const hoverX = e.clientX - rect.left;
-    const starWidth = rect.width;
-    const percentage = hoverX / starWidth;
+    const percentage = Math.min(1, Math.max(0, hoverX / rect.width));
 
-    let decimalHover;
-    if (percentage < 0.25) {
-      decimalHover = star - 0.5;
-    } else if (percentage < 0.75) {
-      decimalHover = star;
-    } else {
-      decimalHover = star + 0.5;
-    }
-
-    decimalHover = Math.max(0.5, Math.min(maxRating, decimalHover));
+    const raw = (star - 1) + percentage;
+    const decimalHover = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
     setHoverRating(decimalHover);
   };
 
@@ -222,6 +247,16 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   };
 
   const displayRating = hoverRating || userRating;
+
+  const getRatingLabel = (rating: number) => {
+    const pct = rating / maxRating;
+    if (pct <= 0.2) return 'Terrible';
+    if (pct <= 0.4) return 'Poor';
+    if (pct <= 0.55) return 'Okay';
+    if (pct <= 0.7) return 'Good';
+    if (pct <= 0.85) return 'Great';
+    return 'Excellent';
+  };
 
   if (!isOpen || !item) return null;
 
@@ -274,11 +309,46 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
             <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
             {item.subtitle && (
               <p className="text-white/70">
-                {item.subtitle}
-                {item.year && ` • ${item.year}`}
+                {item.artistHref ? (
+                  <a
+                    href={item.artistHref}
+                    className="hover:text-sky-400 hover:underline transition"
+                    onClick={onClose}
+                  >
+                    {item.subtitle}
+                  </a>
+                ) : (
+                  item.subtitle
+                )}
+                {item.year ? ` • ${item.year}` : ''}
               </p>
             )}
           </div>
+
+          {/* Audio preview player */}
+          {item.previewUrl && (
+            <div className="bg-white/5 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+              <button
+                onClick={togglePreview}
+                className="w-9 h-9 flex-shrink-0 rounded-full bg-sky-500 hover:bg-sky-400 flex items-center justify-center transition shadow-lg shadow-sky-500/30"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 text-white fill-white" />
+                ) : (
+                  <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+                )}
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className="text-white/60 text-xs mb-1.5">30-second preview</p>
+                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-sky-400 transition-all duration-100 rounded-full"
+                    style={{ width: `${previewProgress * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="bg-white/5 rounded-xl p-6 mb-6">
             <div className="flex items-center justify-between mb-2">
@@ -313,12 +383,6 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
             <h3 className="text-white font-semibold mb-2 text-lg">
               {existingRating ? 'Update Your Rating' : 'Rate This'}
             </h3>
-            <p className="text-white/60 text-sm mb-4">
-              {useDecimals
-                ? `Click on a star to rate (0.5 - ${maxRating})`
-                : `Click on a star to rate (1 - ${maxRating})`
-              }
-            </p>
 
             <div className="flex justify-center space-x-2">
               {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => {
@@ -346,11 +410,19 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               })}
             </div>
 
-            {userRating > 0 && (
-              <p className="text-white mt-4 font-semibold">
-                {useDecimals ? userRating.toFixed(1) : userRating} out of {maxRating}!
-              </p>
-            )}
+            <div className="mt-4 h-16 flex flex-col items-center justify-center">
+              {displayRating > 0 ? (
+                <>
+                  <p className="text-4xl font-bold text-white leading-none">
+                    {useDecimals ? displayRating.toFixed(1) : displayRating}
+                    <span className="text-white/40 text-xl font-normal"> / {maxRating}</span>
+                  </p>
+                  <p className="text-white/60 text-sm mt-1">{getRatingLabel(displayRating)}</p>
+                </>
+              ) : (
+                <p className="text-white/30 text-sm">Hover over a star to preview</p>
+              )}
+            </div>
           </div>
 
           <div className="mb-6">

@@ -24,6 +24,7 @@ export default function MoviesPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [userRatings, setUserRatings] = useState<Map<string, { rating: number; scale: string }>>(new Map());
 
   // Get user's rating preferences
   const userScale = session?.user?.ratingScale || '5';
@@ -31,10 +32,27 @@ export default function MoviesPage() {
 
   const genres = getUniqueGenres(movies);
 
+  // Fetch user's existing ratings for movies
+  const fetchUserRatings = async () => {
+    if (!session?.user) return;
+    try {
+      const res = await fetch('/api/ratings/user?itemType=movie');
+      if (!res.ok) return;
+      const data = await res.json();
+      const map = new Map<string, { rating: number; scale: string }>();
+      for (const r of data) map.set(r.itemId, { rating: r.rating, scale: r.ratingScale || '5' });
+      setUserRatings(map);
+    } catch { /* silent */ }
+  };
+
   // Initial load or when URL search param changes
   useEffect(() => {
     loadInitialMovies();
   }, [userScale, userPrecision]); // Reload when preferences change
+
+  useEffect(() => {
+    fetchUserRatings();
+  }, [session]);
 
   // Search when query changes
   useEffect(() => {
@@ -151,24 +169,29 @@ export default function MoviesPage() {
         {movies.length > 0 && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredMovies.map((movie) => (
-                <ItemCard
-                  key={movie.id}
-                  id={movie.id}
-                  title={movie.title}
-                  year={movie.year}
-                  category={movie.genres[0] || 'Movie'}
-                  rating={movie.rating}
-                  reviews={movie.reviews}
-                  subtitle={movie.director}
-                  duration={movie.duration}
-                  image={typeof movie.image === 'string' && movie.image.startsWith('http')
-                    ? movie.image
-                    : '🎬'}
-                  onClick={setSelectedMovie}
-                  maxRating={parseInt(userScale)}
-                />
-              ))}
+              {filteredMovies.map((movie) => {
+                const ur = userRatings.get(String(movie.id));
+                return (
+                  <ItemCard
+                    key={movie.id}
+                    id={movie.id}
+                    title={movie.title}
+                    year={movie.year}
+                    category={movie.genres[0] || 'Movie'}
+                    rating={movie.rating}
+                    reviews={movie.reviews}
+                    subtitle={movie.director}
+                    duration={movie.duration}
+                    image={typeof movie.image === 'string' && movie.image.startsWith('http')
+                      ? movie.image
+                      : '🎬'}
+                    onClick={setSelectedMovie}
+                    maxRating={parseInt(userScale)}
+                    userRating={ur?.rating}
+                    userRatingScale={ur?.scale}
+                  />
+                );
+              })}
             </div>
 
             {hasMore && !loading && (
@@ -223,6 +246,7 @@ export default function MoviesPage() {
         }
         onSubmit={(rating) => {
           console.log(`User rated movie ${rating} stars!`);
+          fetchUserRatings();
         }}
       />
     </ThemeWrapper>

@@ -8,17 +8,46 @@ interface NavbarProps {
   activePage?: string;
 }
 
+const pageAccent: Record<string, { logoBg: string; underline: string; avatarBorder: string; avatarBg: string; signUpBg: string; signUpShadow: string }> = {
+  movies: {
+    logoBg: "bg-pink-600",
+    underline: "border-pink-500",
+    avatarBorder: "border-pink-500",
+    avatarBg: "bg-pink-600",
+    signUpBg: "bg-pink-600 hover:bg-pink-500",
+    signUpShadow: "hover:shadow-pink-500/50",
+  },
+  music: {
+    logoBg: "bg-sky-500",
+    underline: "border-sky-400",
+    avatarBorder: "border-sky-400",
+    avatarBg: "bg-sky-500",
+    signUpBg: "bg-sky-500 hover:bg-sky-400",
+    signUpShadow: "hover:shadow-sky-500/50",
+  },
+  default: {
+    logoBg: "bg-gradient-to-br from-green-500 to-emerald-500",
+    underline: "border-green-500",
+    avatarBorder: "border-green-500",
+    avatarBg: "bg-gradient-to-br from-green-500 to-emerald-500",
+    signUpBg: "bg-gradient-to-r from-green-500 to-emerald-500 hover:shadow-lg hover:shadow-green-500/50",
+    signUpShadow: "",
+  },
+};
+
 export default function Navbar({ activePage = "home" }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const { data: session } = useSession();
+
+  const accent = pageAccent[activePage] ?? pageAccent.default;
 
   const navItems = [
     { name: "Home", href: "/" },
     { name: "Movies", href: "/movies" },
     { name: "Books", href: "/books" },
     { name: "Video Games", href: "/" },
-    { name: "Music", href: "/" },
+    { name: "Music", href: "/music" },
     { name: "TV Shows", href: "/" },
     { name: "Podcasts", href: "/" },
     ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
@@ -28,7 +57,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
     <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20 relative z-50">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <a href="/" className="flex items-center space-x-2">
-          <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center">
+          <div className={`w-10 h-10 ${accent.logoBg} rounded-lg flex items-center justify-center`}>
             <Star className="w-6 h-6 text-white fill-white" />
           </div>
           <span className="text-2xl font-bold text-white">RateIt</span>
@@ -41,7 +70,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               key={item.name}
               href={item.href}
               className={`transition font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
-                ? "text-white border-b-2 border-green-500"
+                ? `text-white border-b-2 ${accent.underline}`
                 : "text-white/80 hover:text-white"
                 }`}
             >
@@ -59,10 +88,10 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                   <img
                     src={session.user.image}
                     alt="Profile"
-                    className="w-10 h-10 rounded-full object-cover border-2 border-green-500"
+                    className={`w-10 h-10 rounded-full object-cover border-2 ${accent.avatarBorder}`}
                   />
                 ) : (
-                  <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                  <div className={`w-10 h-10 ${accent.avatarBg} rounded-full flex items-center justify-center`}>
                     <User className="w-6 h-6 text-white" />
                   </div>
                 )}
@@ -97,14 +126,14 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
           ) : (
             <>
               <a
-                href="/auth"
+                href="/auth?mode=login"
                 className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
               >
                 Log In
               </a>
               <a
                 href="/auth"
-                className="px-5 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition"
+                className={`px-5 py-2 ${accent.signUpBg} text-white rounded-lg hover:shadow-lg ${accent.signUpShadow} transition`}
               >
                 Sign Up
               </a>
@@ -131,7 +160,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               href={item.href}
               onClick={() => setMenuOpen(false)}
               className={`block font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
-                ? "text-white border-b-2 border-green-500 pb-1"
+                ? `text-white border-b-2 ${accent.underline} pb-1`
                 : "text-white/80 hover:text-white"
                 }`}
             >
@@ -147,10 +176,10 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                     <img
                       src={session.user.image}
                       alt="Profile"
-                      className="w-10 h-10 rounded-full object-cover border-2 border-green-500"
+                      className={`w-10 h-10 rounded-full object-cover border-2 ${accent.avatarBorder}`}
                     />
                   ) : (
-                    <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                    <div className={`w-10 h-10 ${accent.avatarBg} rounded-full flex items-center justify-center`}>
                       <User className="w-6 h-6 text-white" />
                     </div>
                   )}
@@ -184,7 +213,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
               </a>
               <a
                 href="/auth"
-                className="px-5 py-2 text-center bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:shadow-lg hover:shadow-green-500/50 transition"
+                className={`px-5 py-2 text-center ${accent.signUpBg} text-white rounded-lg hover:shadow-lg ${accent.signUpShadow} transition`}
               >
                 Sign Up
               </a>
