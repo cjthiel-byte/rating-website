@@ -13,9 +13,10 @@ interface RatingModalProps {
     subtitle?: string;
     year?: number;
     rating: number;
-    tmdbRating?: number; // Add original TMDB rating
+    tmdbRating?: number;
     reviews: number;
     image: string;
+    artistHref?: string; // when set, subtitle renders as a link to the artist page
   } | null;
   itemType: string;
   onSubmit?: (rating: number) => void;
@@ -171,21 +172,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
-    const starWidth = rect.width;
-    const percentage = clickX / starWidth;
+    const percentage = Math.min(1, Math.max(0, clickX / rect.width));
 
-    // Round to nearest 0.5
-    let decimalRating;
-    if (percentage < 0.25) {
-      decimalRating = star - 0.5;
-    } else if (percentage < 0.75) {
-      decimalRating = star;
-    } else {
-      decimalRating = star + 0.5;
-    }
-
-    // Clamp between 0.5 and maxRating
-    decimalRating = Math.max(0.5, Math.min(maxRating, decimalRating));
+    // Map position within star to a value, e.g. star=3 at 60% → 2.6
+    const raw = (star - 1) + percentage;
+    const decimalRating = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
     setUserRating(decimalRating);
   };
 
@@ -198,19 +189,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
     const rect = e.currentTarget.getBoundingClientRect();
     const hoverX = e.clientX - rect.left;
-    const starWidth = rect.width;
-    const percentage = hoverX / starWidth;
+    const percentage = Math.min(1, Math.max(0, hoverX / rect.width));
 
-    let decimalHover;
-    if (percentage < 0.25) {
-      decimalHover = star - 0.5;
-    } else if (percentage < 0.75) {
-      decimalHover = star;
-    } else {
-      decimalHover = star + 0.5;
-    }
-
-    decimalHover = Math.max(0.5, Math.min(maxRating, decimalHover));
+    const raw = (star - 1) + percentage;
+    const decimalHover = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
     setHoverRating(decimalHover);
   };
 
@@ -222,6 +204,16 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   };
 
   const displayRating = hoverRating || userRating;
+
+  const getRatingLabel = (rating: number) => {
+    const pct = rating / maxRating;
+    if (pct <= 0.2) return 'Terrible';
+    if (pct <= 0.4) return 'Poor';
+    if (pct <= 0.55) return 'Okay';
+    if (pct <= 0.7) return 'Good';
+    if (pct <= 0.85) return 'Great';
+    return 'Excellent';
+  };
 
   if (!isOpen || !item) return null;
 
@@ -274,8 +266,18 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
             <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
             {item.subtitle && (
               <p className="text-white/70">
-                {item.subtitle}
-                {item.year && ` • ${item.year}`}
+                {item.artistHref ? (
+                  <a
+                    href={item.artistHref}
+                    className="hover:text-sky-400 hover:underline transition"
+                    onClick={onClose}
+                  >
+                    {item.subtitle}
+                  </a>
+                ) : (
+                  item.subtitle
+                )}
+                {item.year ? ` • ${item.year}` : ''}
               </p>
             )}
           </div>
@@ -313,12 +315,6 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
             <h3 className="text-white font-semibold mb-2 text-lg">
               {existingRating ? 'Update Your Rating' : 'Rate This'}
             </h3>
-            <p className="text-white/60 text-sm mb-4">
-              {useDecimals
-                ? `Click on a star to rate (0.5 - ${maxRating})`
-                : `Click on a star to rate (1 - ${maxRating})`
-              }
-            </p>
 
             <div className="flex justify-center space-x-2">
               {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => {
@@ -346,11 +342,19 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               })}
             </div>
 
-            {userRating > 0 && (
-              <p className="text-white mt-4 font-semibold">
-                {useDecimals ? userRating.toFixed(1) : userRating} out of {maxRating}!
-              </p>
-            )}
+            <div className="mt-4 h-16 flex flex-col items-center justify-center">
+              {displayRating > 0 ? (
+                <>
+                  <p className="text-4xl font-bold text-white leading-none">
+                    {useDecimals ? displayRating.toFixed(1) : displayRating}
+                    <span className="text-white/40 text-xl font-normal"> / {maxRating}</span>
+                  </p>
+                  <p className="text-white/60 text-sm mt-1">{getRatingLabel(displayRating)}</p>
+                </>
+              ) : (
+                <p className="text-white/30 text-sm">Hover over a star to preview</p>
+              )}
+            </div>
           </div>
 
           <div className="mb-6">
