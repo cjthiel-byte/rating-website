@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Disc3, Music2, X, Star, Clock, Play } from "lucide-react";
+import { ArrowLeft, Disc3, Music2, X, Star, Clock, Play, Pause, Volume2 } from "lucide-react";
 import Navbar from "../../../components/Navbar";
 
 // Deterministic gradient per artist (matches ItemCard logic)
@@ -54,6 +54,11 @@ export default function ArtistPage() {
 
   // User's existing ratings
   const [userRatings, setUserRatings] = useState<Map<string, { rating: number; scale: string }>>(new Map());
+
+  // Audio preview
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playingTrackId, setPlayingTrackId] = useState<number | null>(null);
+  const [playProgress, setPlayProgress] = useState(0);
 
   const userScale = session?.user?.ratingScale || "5";
 
@@ -117,9 +122,53 @@ export default function ArtistPage() {
     }
   }, []);
 
+  const stopAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.ontimeupdate = null;
+      audioRef.current.onended = null;
+      audioRef.current = null;
+    }
+    setPlayingTrackId(null);
+    setPlayProgress(0);
+  }, []);
+
   const closeAlbumPanel = () => {
+    stopAudio();
     setOpenAlbum(null);
     setAlbumTracks([]);
+  };
+
+  // Cleanup audio on unmount
+  useEffect(() => () => stopAudio(), [stopAudio]);
+
+  const handlePlayPreview = (e: React.MouseEvent, track: MusicItem) => {
+    e.stopPropagation();
+    if (!track.previewUrl) return;
+
+    // Toggle off if this track is already playing
+    if (playingTrackId === track.id) {
+      stopAudio();
+      return;
+    }
+
+    // Stop whatever is currently playing
+    stopAudio();
+
+    const audio = new Audio(track.previewUrl);
+    audioRef.current = audio;
+
+    audio.ontimeupdate = () => {
+      if (audio.duration) setPlayProgress(audio.currentTime / audio.duration);
+    };
+    audio.onended = () => {
+      setPlayingTrackId(null);
+      setPlayProgress(0);
+    };
+
+    audio.play().catch(() => stopAudio());
+    setPlayingTrackId(track.id);
+    setPlayProgress(0);
   };
 
   return (
@@ -428,30 +477,48 @@ export default function ArtistPage() {
                     {albumTracks.map((track, index) => {
                       const ur = userRatings.get(String(track.id));
                       const isRated = ur !== undefined;
+                      const isPlaying = playingTrackId === track.id;
+                      const hasPreview = !!track.previewUrl;
                       return (
-                        <li key={track.id}>
-                          <button
-                            onClick={() => setRatingTarget(track)}
-                            className={`w-full flex items-center gap-4 px-5 sm:px-6 py-3 hover:bg-white/5 transition group text-left ${
-                              isRated ? "bg-yellow-400/5" : ""
+                        <li key={track.id} className={`relative ${isPlaying ? "bg-sky-500/10" : ""}`}>
+                          <div
+                            className={`w-full flex items-center gap-4 px-5 sm:px-6 py-3 transition group ${
+                              isRated && !isPlaying ? "bg-yellow-400/5" : ""
                             }`}
                           >
-                            {/* Track number / play icon on hover */}
+                            {/* Play/pause button or track number */}
                             <div className="w-6 text-center flex-shrink-0">
-                              <span className="text-white/30 text-sm group-hover:hidden">
-                                {index + 1}
-                              </span>
-                              <Play className="w-4 h-4 text-sky-400 hidden group-hover:block mx-auto" />
+                              {hasPreview ? (
+                                <button
+                                  onClick={(e) => handlePlayPreview(e, track)}
+                                  className="w-6 h-6 flex items-center justify-center hover:scale-110 transition-transform"
+                                  title={isPlaying ? "Pause preview" : "Play 30s preview"}
+                                >
+                                  {isPlaying ? (
+                                    <Pause className="w-4 h-4 text-sky-400 fill-sky-400" />
+                                  ) : (
+                                    <>
+                                      <span className="text-white/30 text-sm group-hover:hidden">{index + 1}</span>
+                                      <Play className="w-4 h-4 text-sky-400 hidden group-hover:block" />
+                                    </>
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="text-white/30 text-sm">{index + 1}</span>
+                              )}
                             </div>
 
                             {/* Track title */}
-                            <div className="flex-1 min-w-0">
+                            <button
+                              onClick={() => setRatingTarget(track)}
+                              className="flex-1 min-w-0 text-left hover:text-sky-300 transition"
+                            >
                               <p className={`text-sm font-medium truncate transition ${
-                                isRated ? "text-white" : "text-white group-hover:text-sky-300"
+                                isPlaying ? "text-sky-300" : isRated ? "text-white" : "text-white/80 group-hover:text-white"
                               }`}>
                                 {track.title}
                               </p>
-                            </div>
+                            </button>
 
                             {/* Duration */}
                             {track.duration && (
@@ -464,18 +531,34 @@ export default function ArtistPage() {
                             {/* Rating badge (if rated) or Rate pill (on hover) */}
                             <div className="flex-shrink-0">
                               {isRated ? (
-                                <span className="flex items-center space-x-1 px-2.5 py-1 bg-yellow-400/15 text-yellow-300 text-xs font-semibold rounded-full border border-yellow-400/30">
+                                <button
+                                  onClick={() => setRatingTarget(track)}
+                                  className="flex items-center space-x-1 px-2.5 py-1 bg-yellow-400/15 text-yellow-300 text-xs font-semibold rounded-full border border-yellow-400/30 hover:bg-yellow-400/25 transition"
+                                >
                                   <Star className="w-3 h-3 fill-yellow-300" />
                                   <span>{ur.rating}</span>
-                                </span>
+                                </button>
                               ) : (
-                                <span className="flex items-center space-x-1 px-2.5 py-1 bg-sky-500/20 text-sky-300 text-xs font-medium rounded-full border border-sky-500/30 opacity-0 group-hover:opacity-100 transition">
+                                <button
+                                  onClick={() => setRatingTarget(track)}
+                                  className="flex items-center space-x-1 px-2.5 py-1 bg-sky-500/20 text-sky-300 text-xs font-medium rounded-full border border-sky-500/30 opacity-0 group-hover:opacity-100 transition"
+                                >
                                   <Star className="w-3 h-3" />
                                   <span>Rate</span>
-                                </span>
+                                </button>
                               )}
                             </div>
-                          </button>
+                          </div>
+
+                          {/* Progress bar for playing track */}
+                          {isPlaying && (
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10">
+                              <div
+                                className="h-full bg-sky-400 transition-all duration-100"
+                                style={{ width: `${playProgress * 100}%` }}
+                              />
+                            </div>
+                          )}
                         </li>
                       );
                     })}

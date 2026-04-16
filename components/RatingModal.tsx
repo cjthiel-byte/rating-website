@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
-import { Star, X, CheckCircle, XCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Star, X, CheckCircle, XCircle, Play, Pause } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 
 interface RatingModalProps {
@@ -17,6 +17,7 @@ interface RatingModalProps {
     reviews: number;
     image: string;
     artistHref?: string; // when set, subtitle renders as a link to the artist page
+    previewUrl?: string; // 30-second iTunes audio preview
   } | null;
   itemType: string;
   onSubmit?: (rating: number) => void;
@@ -37,6 +38,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   const [existingRating, setExistingRating] = useState<any>(null);
   const [toast, setToast] = useState<ToastState>({ show: false, message: '', type: 'success' });
 
+  // Audio preview
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [previewProgress, setPreviewProgress] = useState(0);
+
   // Get user's rating preferences
   const userScale = session?.user?.ratingScale || '5';
   const maxRating = parseInt(userScale);
@@ -47,6 +53,42 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     setTimeout(() => {
       setToast({ show: false, message: '', type: 'success' });
     }, 3000);
+  };
+
+  const stopPreview = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.ontimeupdate = null;
+      audioRef.current.onended = null;
+      audioRef.current = null;
+    }
+    setIsPlaying(false);
+    setPreviewProgress(0);
+  }, []);
+
+  // Stop audio when modal closes or item changes
+  useEffect(() => {
+    if (!isOpen) stopPreview();
+  }, [isOpen, stopPreview]);
+
+  useEffect(() => () => stopPreview(), [stopPreview]);
+
+  const togglePreview = () => {
+    if (!item?.previewUrl) return;
+    if (isPlaying) {
+      stopPreview();
+      return;
+    }
+    stopPreview();
+    const audio = new Audio(item.previewUrl);
+    audioRef.current = audio;
+    audio.ontimeupdate = () => {
+      if (audio.duration) setPreviewProgress(audio.currentTime / audio.duration);
+    };
+    audio.onended = () => { setIsPlaying(false); setPreviewProgress(0); };
+    audio.play().catch(() => stopPreview());
+    setIsPlaying(true);
+    setPreviewProgress(0);
   };
 
   // Fetch existing rating when modal opens
@@ -149,6 +191,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   };
 
   const handleClose = () => {
+    stopPreview();
     setUserRating(0);
     setHoverRating(0);
     setReview('');
@@ -281,6 +324,31 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               </p>
             )}
           </div>
+
+          {/* Audio preview player */}
+          {item.previewUrl && (
+            <div className="bg-white/5 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+              <button
+                onClick={togglePreview}
+                className="w-9 h-9 flex-shrink-0 rounded-full bg-sky-500 hover:bg-sky-400 flex items-center justify-center transition shadow-lg shadow-sky-500/30"
+              >
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 text-white fill-white" />
+                ) : (
+                  <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+                )}
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className="text-white/60 text-xs mb-1.5">30-second preview</p>
+                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-sky-400 transition-all duration-100 rounded-full"
+                    style={{ width: `${previewProgress * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="bg-white/5 rounded-xl p-6 mb-6">
             <div className="flex items-center justify-between mb-2">

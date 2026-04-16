@@ -46,6 +46,8 @@ interface ItemCardProps {
   userRating?: number;
   userRatingScale?: string;
   isArtist?: boolean; // renders initials avatar instead of emoji
+  playButton?: React.ReactNode; // optional overlay in the image area
+  playProgress?: number;        // 0–1, shows progress bar at bottom of image when > 0
 }
 
 export default function ItemCard({
@@ -64,6 +66,8 @@ export default function ItemCard({
   userRating,
   userRatingScale,
   isArtist = false,
+  playButton,
+  playProgress,
 }: ItemCardProps) {
   const displayRating = rating.toFixed(1);
   const isRated = userRating !== undefined;
@@ -124,6 +128,23 @@ export default function ItemCard({
               {displayUserRating! % 1 === 0 ? displayUserRating : displayUserRating?.toFixed(1)}
             </span>
             <span className="text-white/50 text-xs">/ {maxRating}</span>
+          </div>
+        )}
+
+        {/* Play button overlay (bottom-right of image) */}
+        {playButton && (
+          <div className="absolute bottom-3 right-3 z-20">
+            {playButton}
+          </div>
+        )}
+
+        {/* Progress bar (bottom edge of image) */}
+        {playProgress !== undefined && playProgress > 0 && (
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/40 z-20">
+            <div
+              className="h-full bg-sky-400 transition-all duration-100"
+              style={{ width: `${playProgress * 100}%` }}
+            />
           </div>
         )}
       </div>

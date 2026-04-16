@@ -15,6 +15,7 @@ export interface MusicItem {
   kind: MusicKind;
   artistId?: number;    // For albums/songs: link back to artist
   overview?: string;
+  previewUrl?: string;  // 30-second iTunes audio preview URL
 }
 
 // Convert milliseconds to m:ss string
@@ -84,6 +85,7 @@ function iTunesResultToMusicItem(item: any): MusicItem | null {
       kind: 'song',
       artistId: item.artistId,
       overview: item.collectionName || '',
+      previewUrl: item.previewUrl || undefined,
     };
   }
 
