@@ -48,6 +48,8 @@ interface ItemCardProps {
   isArtist?: boolean; // renders initials avatar instead of emoji
   playButton?: React.ReactNode; // optional overlay in the image area
   playProgress?: number;        // 0–1, shows progress bar at bottom of image when > 0
+  showUserBadge?: boolean;      // set false to hide the image-corner badge (ratings shown elsewhere)
+  bottomContent?: React.ReactNode; // rendered at the bottom of the card body
 }
 
 export default function ItemCard({
@@ -68,6 +70,8 @@ export default function ItemCard({
   isArtist = false,
   playButton,
   playProgress,
+  showUserBadge = true,
+  bottomContent,
 }: ItemCardProps) {
   const displayRating = rating.toFixed(1);
   const isRated = userRating !== undefined;
@@ -120,8 +124,8 @@ export default function ItemCard({
           </div>
         )}
 
-        {/* User rating badge */}
-        {isRated && (
+        {/* User rating badge (image corner) */}
+        {isRated && showUserBadge && (
           <div className="absolute bottom-2 left-2 flex items-center space-x-1 px-2.5 py-1 bg-black/70 backdrop-blur-sm rounded-full z-10">
             <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
             <span className="text-white font-bold text-sm">
@@ -181,6 +185,11 @@ export default function ItemCard({
             </div>
           )}
         </div>
+        {bottomContent && (
+          <div className="mt-3 pt-3 border-t border-white/10">
+            {bottomContent}
+          </div>
+        )}
       </div>
     </div>
   );
