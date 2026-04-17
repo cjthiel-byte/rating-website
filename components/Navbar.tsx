@@ -25,6 +25,14 @@ const pageAccent: Record<string, { logoBg: string; underline: string; avatarBord
     signUpBg: "bg-sky-500 hover:bg-sky-400",
     signUpShadow: "hover:shadow-sky-500/50",
   },
+  "tv-shows": {
+    logoBg: "bg-violet-600",
+    underline: "border-violet-500",
+    avatarBorder: "border-violet-500",
+    avatarBg: "bg-violet-600",
+    signUpBg: "bg-violet-600 hover:bg-violet-500",
+    signUpShadow: "hover:shadow-violet-500/50",
+  },
   default: {
     logoBg: "bg-gradient-to-br from-green-500 to-emerald-500",
     underline: "border-green-500",
@@ -48,7 +56,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
     { name: "Books", href: "/books" },
     { name: "Video Games", href: "/" },
     { name: "Music", href: "/music" },
-    { name: "TV Shows", href: "/" },
+    { name: "TV Shows", href: "/tv" },
     { name: "Podcasts", href: "/" },
     ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
   ];

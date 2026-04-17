@@ -8,7 +8,7 @@ interface RatingModalProps {
   isOpen: boolean;
   onClose: () => void;
   item: {
-    id: number;
+    id: number | string;
     title: string;
     subtitle?: string;
     year?: number;

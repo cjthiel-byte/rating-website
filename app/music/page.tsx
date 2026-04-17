@@ -276,7 +276,28 @@ export default function MusicPage() {
                   </div>
                   {(() => {
                     const ur = userRatings.get(String(item.id));
+                    const urScale = parseInt(ur?.scale || userScale);
+                    const newScale = parseInt(userScale);
+                    const urConverted = ur
+                      ? urScale === newScale
+                        ? ur.rating
+                        : Math.round((ur.rating / urScale) * newScale * 10) / 10
+                      : undefined;
                     const isPlayingSong = item.kind === "song" && playingTrackId === item.id;
+
+                    const musicRatingBottom = urConverted !== undefined ? (
+                      <div>
+                        <p className="text-white/40 text-[10px] mb-0.5">My Rating</p>
+                        <div className="flex items-center gap-1">
+                          <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                          <span className="text-white font-semibold text-sm">
+                            {urConverted % 1 === 0 ? urConverted.toFixed(0) : urConverted.toFixed(1)}
+                          </span>
+                          <span className="text-white/40 text-xs">/ {userScale}</span>
+                        </div>
+                      </div>
+                    ) : undefined;
+
                     return (
                       <ItemCard
                         id={item.id}
@@ -300,6 +321,8 @@ export default function MusicPage() {
                         userRating={ur?.rating}
                         userRatingScale={ur?.scale}
                         isArtist={item.kind === "artist"}
+                        showUserBadge={false}
+                        bottomContent={musicRatingBottom}
                         playButton={
                           item.kind === "song" && item.previewUrl ? (
                             <button

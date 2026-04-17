@@ -31,7 +31,7 @@ export default function RatingHomePage() {
     { name: 'Books', icon: '📚', href: '/books' },
     { name: 'Video Games', icon: '🎮', href: '/video-games' },
     { name: 'Music', icon: '🎵', href: '/music' },
-    { name: 'TV Shows', icon: '📺', href: '/tv-shows' },
+    { name: 'TV Shows', icon: '📺', href: '/tv' },
     { name: 'Podcasts', icon: '🎙️', href: '/podcasts' }
   ];
 
