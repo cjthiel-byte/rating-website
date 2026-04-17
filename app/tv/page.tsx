@@ -181,35 +181,18 @@ export default function TVShowsPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
               {filteredShows.map((show) => {
                 const ur = showRatings.get(String(show.id));
-                const sa = seasonAvgs.get(String(show.id));
                 const urConverted = ur ? convertRating(ur.rating, ur.scale) : undefined;
 
-                const bottomContent = (ur || sa) ? (
-                  <div className={`grid gap-3 ${ur && sa ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                    {ur && (
-                      <div>
-                        <p className="text-white/40 text-[10px] mb-0.5">My Rating</p>
-                        <div className="flex items-center gap-1">
-                          <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
-                          <span className="text-white font-semibold text-sm">
-                            {urConverted! % 1 === 0 ? urConverted!.toFixed(0) : urConverted!.toFixed(1)}
-                          </span>
-                          <span className="text-white/40 text-xs">/ {userScale}</span>
-                        </div>
-                      </div>
-                    )}
-                    {sa && (
-                      <div>
-                        <p className="text-white/40 text-[10px] mb-0.5">Avg Season</p>
-                        <div className="flex items-center gap-1">
-                          <Star className="w-3 h-3 text-violet-400 fill-violet-400" />
-                          <span className="text-violet-200 font-semibold text-sm">
-                            {sa.avg % 1 === 0 ? sa.avg.toFixed(0) : sa.avg.toFixed(1)}
-                          </span>
-                          <span className="text-violet-400/60 text-xs">/ {userScale}</span>
-                        </div>
-                      </div>
-                    )}
+                const bottomContent = ur ? (
+                  <div>
+                    <p className="text-white/40 text-[10px] mb-0.5">My Rating</p>
+                    <div className="flex items-center gap-1">
+                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                      <span className="text-white font-semibold text-sm">
+                        {urConverted! % 1 === 0 ? urConverted!.toFixed(0) : urConverted!.toFixed(1)}
+                      </span>
+                      <span className="text-white/40 text-xs">/ {userScale}</span>
+                    </div>
                   </div>
                 ) : undefined;
 
