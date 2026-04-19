@@ -14,9 +14,7 @@ import {
   fetchPopularBooks,
   fetchNewReleases,
   searchBooks,
-  fetchBookById,
   getUniqueBookGenres,
-  parseSeriesLabel,
   BookItem,
 } from "../../lib/booksApi";
 
@@ -152,19 +150,6 @@ export default function BooksPage() {
     }
     setSelectedSeriesLabel(null);
     setSelectedItem(item);
-
-    const labelFromItem = parseSeriesLabel(item.series);
-    if (labelFromItem) {
-      setSelectedSeriesLabel(labelFromItem);
-    } else {
-      fetchBookById(item.id)
-        .then((work) => {
-          if (work?.series?.length) {
-            setSelectedSeriesLabel(parseSeriesLabel(work.series));
-          }
-        })
-        .catch(() => {});
-    }
   };
 
   // ── Filtering ─────────────────────────────────────────────────────────────
