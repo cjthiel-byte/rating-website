@@ -227,6 +227,7 @@ export default function VideoGamesPage() {
               rating: selectedGameData.rating || 0,
               reviews: selectedGameData.reviews || 0,
               image: selectedGameData.image || '🎮',
+              clipUrl: selectedGameData.clipUrl,
             }
             : null
         }

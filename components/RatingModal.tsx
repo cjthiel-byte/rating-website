@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Star, X, CheckCircle, XCircle, Play, Pause } from 'lucide-react';
+import { Star, X, CheckCircle, XCircle, Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 
 interface RatingModalProps {
@@ -19,6 +19,7 @@ interface RatingModalProps {
     image: string;
     artistHref?: string; // when set, subtitle renders as a link to the artist page
     previewUrl?: string; // 30-second iTunes audio preview
+    clipUrl?: string;   // short gameplay video clip (video games)
   } | null;
   itemType: string;
   onSubmit?: (rating: number) => void;
@@ -43,6 +44,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [previewProgress, setPreviewProgress] = useState(0);
+
+  // Video clip
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isMuted, setIsMuted] = useState(true);
 
   // Get user's rating preferences
   const userScale = session?.user?.ratingScale || '5';
@@ -195,6 +200,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
   const handleClose = () => {
     stopPreview();
+    setIsMuted(true);
     setUserRating(0);
     setHoverRating(0);
     setReview('');
@@ -308,8 +314,31 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
           </button>
 
           <div className="text-center mb-6">
-            <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden">
-              {typeof item.image === 'string' && item.image.startsWith('http') ? (
+            <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden relative">
+              {item.clipUrl ? (
+                <>
+                  <video
+                    ref={videoRef}
+                    src={item.clipUrl}
+                    className="w-full h-full object-cover"
+                    muted={isMuted}
+                    loop
+                    autoPlay
+                    playsInline
+                  />
+                  <button
+                    onClick={() => setIsMuted(!isMuted)}
+                    className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center transition"
+                    title={isMuted ? 'Unmute' : 'Mute'}
+                  >
+                    {isMuted ? (
+                      <VolumeX className="w-4 h-4 text-white" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-white" />
+                    )}
+                  </button>
+                </>
+              ) : typeof item.image === 'string' && item.image.startsWith('http') ? (
                 <img src={item.image} alt={item.title} className="pt-4 max-h-full max-w-full object-contain" />
               ) : (
                 <span>{item.image}</span>

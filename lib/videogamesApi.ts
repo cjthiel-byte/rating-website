@@ -12,6 +12,7 @@ export interface VideoGame {
   platforms?: string[];
   image: string;
   overview?: string;
+  clipUrl?: string;
 }
 
 // Convert RAWG rating (0-5) to user's preferred scale
@@ -69,6 +70,7 @@ export async function fetchPopularGames(
       platforms: game.platforms?.map((p: any) => p.platform.name) ?? [],
       image: game.background_image || '🎮',
       overview: game.description_raw || '',
+      clipUrl: game.clip?.clips?.['320']?.url || game.clip?.clip || undefined,
     }));
   } catch (error) {
     console.error('Error fetching popular games:', error);
@@ -111,6 +113,7 @@ export async function searchGames(
       platforms: game.platforms?.map((p: any) => p.platform.name) ?? [],
       image: game.background_image || '🎮',
       overview: game.description_raw || '',
+      clipUrl: game.clip?.clips?.['320']?.url || game.clip?.clip || undefined,
     }));
   } catch (error) {
     console.error('Error searching games:', error);
