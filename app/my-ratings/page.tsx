@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { fetchMovieById, Movie } from '../../lib/moviesApi';
 import { fetchMusicById, MusicItem } from '../../lib/musicApi';
 import { fetchTVRatingDetails, TVRatingDetails } from '../../lib/tvApi';
+import { fetchBookRatingDetails, BookRatingDetails } from '../../lib/booksApi';
 
 interface UserRating {
   id: string;
@@ -24,9 +25,11 @@ interface EnrichedRating extends UserRating {
   movieDetails?: Movie | null;
   musicDetails?: MusicItem | null;
   tvDetails?: TVRatingDetails | null;
+  bookDetails?: BookRatingDetails | null;
 }
 
 const TV_TYPES = ['tv-show', 'tv-season', 'tv-episode'];
+const BOOK_TYPES = ['book', 'book-author', 'book-series'];
 
 export default function MyRatingsPage() {
   const { data: session, status } = useSession();
@@ -36,6 +39,7 @@ export default function MyRatingsPage() {
   const [filter, setFilter] = useState('all');
   const [musicSubFilter, setMusicSubFilter] = useState<'all' | 'artist' | 'album' | 'song'>('all');
   const [tvSubFilter, setTvSubFilter] = useState<'all' | 'tv-show' | 'tv-season' | 'tv-episode'>('all');
+  const [bookSubFilter, setBookSubFilter] = useState<'all' | 'book' | 'book-author' | 'book-series'>('all');
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [selectedItemType, setSelectedItemType] = useState<string>('movie');
   const [modalOpen, setModalOpen] = useState(false);
@@ -73,6 +77,13 @@ export default function MyRatingsPage() {
       spinnerColor: 'border-violet-500',
       cardBg: 'from-violet-600 to-purple-600',
     },
+    books: {
+      bg: 'from-orange-900 via-amber-900 to-yellow-900',
+      activeBtnBg: 'bg-gradient-to-r from-orange-500 to-amber-500',
+      accentText: 'text-orange-400',
+      spinnerColor: 'border-orange-500',
+      cardBg: 'from-orange-600 to-amber-600',
+    },
     default: {
       bg: 'from-slate-900 via-green-900 to-slate-900',
       activeBtnBg: 'bg-gradient-to-r from-green-500 to-emerald-500',
@@ -86,6 +97,7 @@ export default function MyRatingsPage() {
     if (filter === 'movie') return 'movies';
     if (filter === 'music') return 'music';
     if (filter === 'tv') return 'tv';
+    if (filter === 'book') return 'books';
     return 'default';
   }, [filter]);
 
@@ -96,26 +108,20 @@ export default function MyRatingsPage() {
 
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ show: true, message, type });
-    setTimeout(() => {
-      setToast({ show: false, message: '', type: 'success' });
-    }, 3000);
+    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
   };
 
   const convertRating = (originalRating: number, originalScale?: string): number => {
     const newScale = parseInt(userScale);
     const origScale = parseInt(originalScale || '5');
     if (origScale === newScale) return originalRating;
-    let converted = (originalRating / origScale) * newScale;
-    return Math.round(converted * 10) / 10;
+    return Math.round(((originalRating / origScale) * newScale) * 10) / 10;
   };
 
   const formatRating = (rating: number, originalScale?: string): string => {
     const converted = convertRating(rating, originalScale);
-    if (userPrecision === 'whole') {
-      return Math.round(converted).toString();
-    } else {
-      return converted % 1 === 0 ? converted.toFixed(0) : converted.toFixed(1);
-    }
+    if (userPrecision === 'whole') return Math.round(converted).toString();
+    return converted % 1 === 0 ? converted.toFixed(0) : converted.toFixed(1);
   };
 
   useEffect(() => {
@@ -129,6 +135,7 @@ export default function MyRatingsPage() {
   useEffect(() => {
     if (filter !== 'music') setMusicSubFilter('all');
     if (filter !== 'tv') setTvSubFilter('all');
+    if (filter !== 'book') setBookSubFilter('all');
   }, [filter]);
 
   const displayedRatings = useMemo(() => {
@@ -139,8 +146,11 @@ export default function MyRatingsPage() {
     if (filter === 'tv' && tvSubFilter !== 'all') {
       base = ratings.filter(r => r.itemType === tvSubFilter);
     }
+    if (filter === 'book' && bookSubFilter !== 'all') {
+      base = ratings.filter(r => r.itemType === bookSubFilter);
+    }
     return base;
-  }, [ratings, filter, musicSubFilter, tvSubFilter]);
+  }, [ratings, filter, musicSubFilter, tvSubFilter, bookSubFilter]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -156,42 +166,45 @@ export default function MyRatingsPage() {
   const fetchRatings = async () => {
     setLoading(true);
     try {
-      // For TV filter, fetch all and filter client-side
       const url =
-        filter === 'all' || filter === 'tv'
+        filter === 'all' || filter === 'tv' || filter === 'book'
           ? '/api/ratings/user'
           : `/api/ratings/user?itemType=${filter}`;
 
       const response = await fetch(url);
+      if (!response.ok) return;
 
-      if (response.ok) {
-        let data: UserRating[] = await response.json();
+      let data: UserRating[] = await response.json();
 
-        // Filter TV types client-side
-        if (filter === 'tv') {
-          data = data.filter(r => TV_TYPES.includes(r.itemType));
-        }
-
-        const enrichedRatings = await Promise.all(
-          data.map(async (rating: UserRating) => {
-            if (rating.itemType === 'movie') {
-              const movieDetails = await fetchMovieById(rating.itemId, userScale, userPrecision);
-              return { ...rating, movieDetails };
-            }
-            if (rating.itemType === 'music') {
-              const musicDetails = await fetchMusicById(rating.itemId);
-              return { ...rating, musicDetails };
-            }
-            if (TV_TYPES.includes(rating.itemType)) {
-              const tvDetails = await fetchTVRatingDetails(rating.itemId, rating.itemType);
-              return { ...rating, tvDetails };
-            }
-            return rating;
-          })
-        );
-
-        setRatings(enrichedRatings);
+      if (filter === 'tv') {
+        data = data.filter(r => TV_TYPES.includes(r.itemType));
+      } else if (filter === 'book') {
+        data = data.filter(r => BOOK_TYPES.includes(r.itemType));
       }
+
+      const enrichedRatings = await Promise.all(
+        data.map(async (rating: UserRating) => {
+          if (rating.itemType === 'movie') {
+            const movieDetails = await fetchMovieById(rating.itemId, userScale, userPrecision);
+            return { ...rating, movieDetails };
+          }
+          if (rating.itemType === 'music') {
+            const musicDetails = await fetchMusicById(rating.itemId);
+            return { ...rating, musicDetails };
+          }
+          if (TV_TYPES.includes(rating.itemType)) {
+            const tvDetails = await fetchTVRatingDetails(rating.itemId, rating.itemType);
+            return { ...rating, tvDetails };
+          }
+          if (BOOK_TYPES.includes(rating.itemType)) {
+            const bookDetails = await fetchBookRatingDetails(rating.itemId, rating.itemType);
+            return { ...rating, bookDetails };
+          }
+          return rating;
+        })
+      );
+
+      setRatings(enrichedRatings);
     } catch (error) {
       console.error('Error fetching ratings:', error);
     } finally {
@@ -245,6 +258,18 @@ export default function MyRatingsPage() {
       });
       setSelectedItemType(rating.itemType);
       setModalOpen(true);
+    } else if (BOOK_TYPES.includes(rating.itemType) && rating.bookDetails) {
+      setSelectedItem({
+        id: rating.itemId,
+        title: rating.bookDetails.title,
+        subtitle: rating.bookDetails.subtitle || '',
+        year: rating.bookDetails.year || 0,
+        rating: 0,
+        reviews: 0,
+        image: rating.bookDetails.image || '📚',
+      });
+      setSelectedItemType(rating.itemType);
+      setModalOpen(true);
     }
   };
 
@@ -256,6 +281,7 @@ export default function MyRatingsPage() {
       rating?.movieDetails?.title ||
       rating?.musicDetails?.title ||
       rating?.tvDetails?.title ||
+      rating?.bookDetails?.title ||
       'this item';
     setDeleteConfirm({ show: true, ratingId, title });
   };
@@ -289,6 +315,19 @@ export default function MyRatingsPage() {
     return itemType;
   };
 
+  const bookKindLabel = (itemType: string) => {
+    if (itemType === 'book') return 'Book';
+    if (itemType === 'book-author') return 'Author';
+    if (itemType === 'book-series') return 'Series';
+    return itemType;
+  };
+
+  const canEdit = (rating: EnrichedRating) =>
+    (rating.itemType === 'movie' && !!rating.movieDetails) ||
+    (rating.itemType === 'music' && !!rating.musicDetails) ||
+    (TV_TYPES.includes(rating.itemType) && !!rating.tvDetails) ||
+    (BOOK_TYPES.includes(rating.itemType) && !!rating.bookDetails);
+
   if (status === 'loading' || loading) {
     return (
       <div className={`min-h-screen bg-gradient-to-br ${theme.bg}`}>
@@ -302,10 +341,12 @@ export default function MyRatingsPage() {
 
   return (
     <div className="min-h-screen relative">
+      {/* Animated background layers */}
       <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-green-900 to-slate-900" />
       <div className={`absolute inset-0 bg-gradient-to-br from-purple-900 via-pink-900 to-red-900 transition-opacity duration-700 ${activeTheme === 'movies' ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`absolute inset-0 bg-gradient-to-br from-blue-900 via-cyan-900 to-sky-900 transition-opacity duration-700 ${activeTheme === 'music' ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`absolute inset-0 bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900 transition-opacity duration-700 ${activeTheme === 'tv' ? 'opacity-100' : 'opacity-0'}`} />
+      <div className={`absolute inset-0 bg-gradient-to-br from-orange-900 via-amber-900 to-yellow-900 transition-opacity duration-700 ${activeTheme === 'books' ? 'opacity-100' : 'opacity-0'}`} />
 
       <div className="relative z-10">
         <Navbar activePage="my-ratings" />
@@ -343,7 +384,7 @@ export default function MyRatingsPage() {
           </div>
         )}
 
-        {/* Toast Notification */}
+        {/* Toast */}
         {toast.show && (
           <div className="fixed top-6 right-6 z-[100] animate-slideIn">
             <div className={`
@@ -389,8 +430,6 @@ export default function MyRatingsPage() {
               { key: 'music', label: 'Music' },
               { key: 'tv', label: 'TV Shows' },
               { key: 'book', label: 'Books' },
-              { key: 'game', label: 'Games' },
-              { key: 'podcast', label: 'Podcasts' },
             ].map(({ key, label }) => (
               <button
                 key={key}
@@ -449,19 +488,48 @@ export default function MyRatingsPage() {
             </div>
           )}
 
+          {/* Books sub-filter */}
+          {filter === 'book' && (
+            <div className="flex gap-2 mb-8 pl-1">
+              {([
+                { key: 'all', label: 'All' },
+                { key: 'book', label: 'Books' },
+                { key: 'book-author', label: 'Authors' },
+                { key: 'book-series', label: 'Series' },
+              ] as const).map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setBookSubFilter(key)}
+                  className={`px-3 py-1.5 rounded-lg text-sm transition ${
+                    bookSubFilter === key
+                      ? 'bg-orange-500/30 text-orange-300 border border-orange-500/50'
+                      : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/70 border border-transparent'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* No sub-filter spacer */}
+          {filter !== 'music' && filter !== 'tv' && filter !== 'book' && (
+            <div className="mb-8" />
+          )}
+
           {displayedRatings.length === 0 ? (
             <div className="text-center py-16">
               <Star className="w-16 h-16 text-white/30 mx-auto mb-4" />
               <p className="text-white/60 text-lg">
                 {ratings.length === 0
                   ? "You haven't rated anything yet. Start exploring!"
-                  : `No ${filter === 'tv' ? 'TV' : filter} ratings yet.`}
+                  : `No ${filter === 'book' ? 'book' : filter === 'tv' ? 'TV' : filter} ratings yet.`}
               </p>
               <a
-                href={filter === 'tv' ? '/tv' : '/movies'}
+                href={filter === 'book' ? '/books' : filter === 'tv' ? '/tv' : '/movies'}
                 className={`inline-block mt-4 px-6 py-3 ${theme.activeBtnBg} text-white rounded-xl hover:shadow-lg transition`}
               >
-                {filter === 'tv' ? 'Browse TV Shows' : 'Browse Movies'}
+                {filter === 'book' ? 'Browse Books' : filter === 'tv' ? 'Browse TV Shows' : 'Browse Movies'}
               </a>
             </div>
           ) : (
@@ -481,11 +549,7 @@ export default function MyRatingsPage() {
 
                     {openMenuId === rating.id && (
                       <div className="menu-dropdown absolute top-12 right-0 bg-white/10 backdrop-blur-lg border border-white/20 rounded-xl overflow-hidden shadow-lg min-w-[150px]">
-                        {(
-                          (rating.itemType === 'movie' && rating.movieDetails) ||
-                          (rating.itemType === 'music' && rating.musicDetails) ||
-                          (TV_TYPES.includes(rating.itemType) && rating.tvDetails)
-                        ) && (
+                        {canEdit(rating) && (
                           <button
                             onClick={(e) => handleEditRating(rating, e)}
                             className="w-full px-4 py-3 text-left text-white hover:bg-white/10 transition flex items-center space-x-2"
@@ -509,11 +573,7 @@ export default function MyRatingsPage() {
                   {rating.itemType === 'movie' && rating.movieDetails ? (
                     <div className={`h-64 bg-gradient-to-br ${theme.cardBg} flex items-center justify-center overflow-hidden transition-colors duration-700`}>
                       {typeof rating.movieDetails.image === 'string' && rating.movieDetails.image.startsWith('http') ? (
-                        <img
-                          src={rating.movieDetails.image}
-                          alt={rating.movieDetails.title}
-                          className="pt-4 max-h-full max-w-full object-contain"
-                        />
+                        <img src={rating.movieDetails.image} alt={rating.movieDetails.title} className="pt-4 max-h-full max-w-full object-contain" />
                       ) : (
                         <span className="text-8xl">{rating.movieDetails.image}</span>
                       )}
@@ -521,11 +581,7 @@ export default function MyRatingsPage() {
                   ) : rating.itemType === 'music' && rating.musicDetails ? (
                     <div className="h-64 bg-gradient-to-br from-sky-600 to-cyan-600 flex items-center justify-center overflow-hidden relative">
                       {rating.musicDetails.image.startsWith('http') ? (
-                        <img
-                          src={rating.musicDetails.image}
-                          alt={rating.musicDetails.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={rating.musicDetails.image} alt={rating.musicDetails.title} className="w-full h-full object-cover" />
                       ) : (
                         <span className="text-white font-black text-7xl tracking-tighter select-none drop-shadow-lg">
                           {rating.musicDetails.title.split(/\s+/).map(w => w[0] ?? '').join('').toUpperCase().slice(0, 2)}
@@ -535,20 +591,36 @@ export default function MyRatingsPage() {
                   ) : TV_TYPES.includes(rating.itemType) && rating.tvDetails ? (
                     <div className="h-64 bg-gradient-to-br from-violet-600 to-purple-600 flex items-center justify-center overflow-hidden">
                       {rating.tvDetails.image.startsWith('http') ? (
-                        <img
-                          src={rating.tvDetails.image}
-                          alt={rating.tvDetails.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={rating.tvDetails.image} alt={rating.tvDetails.title} className="w-full h-full object-cover" />
                       ) : (
                         <span className="text-8xl">📺</span>
                       )}
                     </div>
+                  ) : BOOK_TYPES.includes(rating.itemType) && rating.bookDetails ? (
+                    <div className="h-64 bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center overflow-hidden">
+                      {rating.bookDetails.image.startsWith('http') ? (
+                        <img
+                          src={rating.bookDetails.image}
+                          alt={rating.bookDetails.title}
+                          className={
+                            rating.itemType === 'book'
+                              ? 'pt-4 max-h-full max-w-full object-contain'
+                              : 'w-full h-full object-cover'
+                          }
+                        />
+                      ) : rating.itemType === 'book-author' ? (
+                        <span className="text-white font-black text-7xl tracking-tighter select-none drop-shadow-lg">
+                          {rating.bookDetails.title.split(/\s+/).map(w => w[0] ?? '').join('').toUpperCase().slice(0, 2)}
+                        </span>
+                      ) : rating.itemType === 'book-series' ? (
+                        <span className="text-8xl">📚</span>
+                      ) : (
+                        <span className="text-8xl">📚</span>
+                      )}
+                    </div>
                   ) : (
-                    <div className="h-64 bg-gradient-to-br from-green-600 to-emerald-600 flex items-center justify-center text-8xl">
-                      {rating.itemType === 'book' ? '📚' :
-                        rating.itemType === 'game' ? '🎮' :
-                          rating.itemType === 'podcast' ? '🎙️' : '⭐'}
+                    <div className="h-64 bg-gradient-to-br from-slate-600 to-slate-700 flex items-center justify-center text-8xl">
+                      ⭐
                     </div>
                   )}
 
@@ -558,6 +630,8 @@ export default function MyRatingsPage() {
                       <span className={`text-sm ${theme.accentText} capitalize`}>
                         {TV_TYPES.includes(rating.itemType)
                           ? tvKindLabel(rating.itemType)
+                          : BOOK_TYPES.includes(rating.itemType)
+                          ? bookKindLabel(rating.itemType)
                           : rating.itemType === 'music' && rating.musicDetails?.kind
                           ? rating.musicDetails.kind
                           : rating.itemType}
@@ -575,17 +649,22 @@ export default function MyRatingsPage() {
                       {rating.movieDetails?.title ||
                         rating.musicDetails?.title ||
                         rating.tvDetails?.title ||
+                        rating.bookDetails?.title ||
                         `Item ID: ${rating.itemId}`}
                     </h3>
 
                     {/* Subtitle row */}
                     {(rating.movieDetails?.year ||
-                      rating.musicDetails?.year ||
                       rating.musicDetails?.subtitle ||
-                      rating.tvDetails?.subtitle) && (
+                      rating.musicDetails?.year ||
+                      rating.tvDetails?.subtitle ||
+                      rating.bookDetails?.subtitle ||
+                      rating.bookDetails?.year) && (
                       <p className="text-white/60 text-sm mb-3">
                         {rating.tvDetails?.subtitle
                           ? rating.tvDetails.subtitle
+                          : rating.bookDetails?.subtitle
+                          ? `${rating.bookDetails.subtitle}${rating.bookDetails.year ? ` • ${rating.bookDetails.year}` : ''}`
                           : rating.musicDetails?.subtitle
                           ? `${rating.musicDetails.subtitle}${rating.musicDetails.year ? ` • ${rating.musicDetails.year}` : ''}`
                           : rating.movieDetails?.year}
