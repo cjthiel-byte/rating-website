@@ -1,0 +1,183 @@
+const ITUNES_BASE = 'https://itunes.apple.com';
+
+export type PodcastKind = 'podcast' | 'episode';
+
+export interface PodcastItem {
+  id: number;
+  title: string;         // Podcast name or episode title
+  subtitle: string;      // Author (for podcast), podcast name (for episode)
+  year: number;
+  genres: string[];
+  image: string;
+  kind: PodcastKind;
+  podcastId?: number;    // For episodes: parent podcast ID
+  description?: string;
+  duration?: string;     // Formatted duration for episodes
+  episodeCount?: number; // For podcasts
+  previewUrl?: string;   // Short audio preview URL (episodes)
+}
+
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function upgradeArtwork(url: string | undefined): string {
+  if (!url) return '🎙️';
+  return url.replace('100x100bb', '500x500bb').replace('60x60bb', '500x500bb');
+}
+
+function parseYear(dateStr: string | undefined): number {
+  if (!dateStr) return 0;
+  return new Date(dateStr).getFullYear();
+}
+
+export async function fetchPopularPodcasts(): Promise<PodcastItem[]> {
+  try {
+    const response = await fetch('/api/podcasts/popular');
+    if (!response.ok) throw new Error(`RSS error: ${response.status}`);
+    const data = await response.json();
+    const results: any[] = data?.feed?.results ?? [];
+    if (results.length === 0) return [];
+
+    // Batch lookup to get artistName and episodeCount
+    const ids = results.map((item: any) => item.id).join(',');
+    const lookupMap = new Map<string, any>();
+    try {
+      const lookupRes = await fetch(`${ITUNES_BASE}/lookup?id=${ids}`);
+      if (lookupRes.ok) {
+        const lookupData = await lookupRes.json();
+        for (const item of (lookupData?.results ?? [])) {
+          const id = item.collectionId ?? item.trackId;
+          if (id) lookupMap.set(String(id), item);
+        }
+      }
+    } catch { /* non-critical */ }
+
+    return results.map((item: any): PodcastItem => {
+      const extra = lookupMap.get(item.id);
+      return {
+        id: parseInt(item.id),
+        title: item.name || 'Unknown Podcast',
+        subtitle: item.artistName || extra?.artistName || '',
+        year: item.releaseDate ? parseYear(item.releaseDate) : 0,
+        genres: item.genres ? item.genres.map((g: any) => g.name).filter(Boolean) : [],
+        image: upgradeArtwork(item.artworkUrl100),
+        kind: 'podcast',
+        episodeCount: extra?.trackCount,
+      };
+    });
+  } catch (error) {
+    console.error('Error fetching popular podcasts:', error);
+    return [];
+  }
+}
+
+export async function searchPodcasts(
+  query: string,
+  limit: number = 30
+): Promise<PodcastItem[]> {
+  try {
+    const url = `${ITUNES_BASE}/search?term=${encodeURIComponent(query)}&media=podcast&entity=podcast,podcastEpisode&limit=${limit}&country=us`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Search error: ${response.status}`);
+    const data = await response.json();
+    const results: any[] = data?.results ?? [];
+
+    const items: PodcastItem[] = [];
+    for (const item of results) {
+      if (item.kind === 'podcast') {
+        items.push({
+          id: item.collectionId || item.trackId,
+          title: item.collectionName || item.trackName || 'Unknown Podcast',
+          subtitle: item.artistName || '',
+          year: parseYear(item.releaseDate),
+          genres: item.primaryGenreName ? [item.primaryGenreName] : [],
+          image: upgradeArtwork(item.artworkUrl600 || item.artworkUrl100),
+          kind: 'podcast',
+          episodeCount: item.trackCount,
+        });
+      } else if (item.wrapperType === 'podcastEpisode') {
+        items.push({
+          id: item.trackId,
+          title: item.trackName || 'Unknown Episode',
+          subtitle: item.collectionName || '',
+          year: parseYear(item.releaseDate),
+          genres: item.primaryGenreName ? [item.primaryGenreName] : [],
+          image: upgradeArtwork(item.artworkUrl600 || item.artworkUrl100),
+          kind: 'episode',
+          podcastId: item.collectionId,
+          description: item.description || item.shortDescription,
+          duration: item.trackTimeMillis ? formatDuration(item.trackTimeMillis) : undefined,
+          previewUrl: item.previewUrl || undefined,
+        });
+      }
+    }
+    return items;
+  } catch (error) {
+    console.error('Error searching podcasts:', error);
+    return [];
+  }
+}
+
+export async function fetchPodcastEpisodes(podcastId: number): Promise<{
+  podcast: PodcastItem | null;
+  episodes: PodcastItem[];
+}> {
+  try {
+    const url = `${ITUNES_BASE}/lookup?id=${podcastId}&entity=podcastEpisode&limit=200`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Lookup error: ${response.status}`);
+    const data = await response.json();
+    const results: any[] = data?.results ?? [];
+
+    let podcast: PodcastItem | null = null;
+    const episodes: PodcastItem[] = [];
+
+    for (const item of results) {
+      if (item.kind === 'podcast' || (item.wrapperType === 'track' && item.kind === 'podcast')) {
+        podcast = {
+          id: item.collectionId || item.trackId,
+          title: item.collectionName || item.trackName || 'Unknown Podcast',
+          subtitle: item.artistName || '',
+          year: parseYear(item.releaseDate),
+          genres: item.primaryGenreName ? [item.primaryGenreName] : [],
+          image: upgradeArtwork(item.artworkUrl600 || item.artworkUrl100),
+          kind: 'podcast',
+          episodeCount: item.trackCount,
+        };
+      } else if (item.wrapperType === 'podcastEpisode') {
+        episodes.push({
+          id: item.trackId,
+          title: item.trackName || 'Unknown Episode',
+          subtitle: item.collectionName || '',
+          year: parseYear(item.releaseDate),
+          genres: item.primaryGenreName ? [item.primaryGenreName] : [],
+          image: upgradeArtwork(item.artworkUrl600 || item.artworkUrl100),
+          kind: 'episode',
+          podcastId: podcastId,
+          description: item.description || item.shortDescription,
+          duration: item.trackTimeMillis ? formatDuration(item.trackTimeMillis) : undefined,
+          previewUrl: item.previewUrl || undefined,
+        });
+      }
+    }
+
+    // Sort newest first
+    episodes.sort((a, b) => b.year - a.year);
+
+    return { podcast, episodes };
+  } catch (error) {
+    console.error('Error fetching podcast episodes:', error);
+    return { podcast: null, episodes: [] };
+  }
+}
+
+export function getUniquePodcastGenres(items: PodcastItem[]): string[] {
+  const all = items.flatMap(item => item.genres);
+  return ['All', ...Array.from(new Set(all)).sort()];
+}

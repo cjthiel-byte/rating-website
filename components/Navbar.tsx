@@ -88,7 +88,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
     { name: "Video Games", href: "/video-games" },
     { name: "Music", href: "/music" },
     { name: "TV Shows", href: "/tv" },
-    { name: "Podcasts", href: "/" },
+    { name: "Podcasts", href: "/podcasts" },
     ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
   ];
 
