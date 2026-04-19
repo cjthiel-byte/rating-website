@@ -46,6 +46,7 @@ interface ItemCardProps {
   userRating?: number;
   userRatingScale?: string;
   isArtist?: boolean; // renders initials avatar instead of emoji
+  reviewsLabel?: string; // override the reviews unit label (default: "albums" for artists, "reviews" for others)
   playButton?: React.ReactNode; // optional overlay in the image area
   playProgress?: number;        // 0–1, shows progress bar at bottom of image when > 0
   showUserBadge?: boolean;      // set false to hide the image-corner badge (ratings shown elsewhere)
@@ -68,11 +69,13 @@ export default function ItemCard({
   userRating,
   userRatingScale,
   isArtist = false,
+  reviewsLabel,
   playButton,
   playProgress,
   showUserBadge = true,
   bottomContent,
 }: ItemCardProps) {
+  const [imgError, setImgError] = React.useState(false);
   const displayRating = rating.toFixed(1);
   const isRated = userRating !== undefined;
 
@@ -84,7 +87,7 @@ export default function ItemCard({
     return Math.round(converted * 10) / 10;
   })();
 
-  const isHttpImage = typeof image === 'string' && image.startsWith('http');
+  const isHttpImage = typeof image === 'string' && image.startsWith('http') && !imgError;
 
   return (
     <div
@@ -101,7 +104,12 @@ export default function ItemCard({
               className="absolute inset-0 bg-gradient-to-br"
               style={{ background: 'var(--card-bg, #1e293b)' }}
             />
-            <img src={image} alt={title} className="relative pt-4 max-h-full max-w-full object-contain" />
+            <img
+              src={image}
+              alt={title}
+              className="relative pt-4 max-h-full max-w-full object-contain"
+              onError={() => setImgError(true)}
+            />
           </>
         ) : isArtist ? (
           // Styled initials avatar
@@ -172,7 +180,7 @@ export default function ItemCard({
           </p>
         )}
         <div className="flex items-center justify-between">
-          {!isArtist && (
+          {!isArtist && rating > 0 && (
             <div className="flex items-center space-x-1">
               <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
               <span className="text-white font-semibold text-lg">{displayRating}</span>
@@ -181,7 +189,7 @@ export default function ItemCard({
           )}
           {reviews > 0 && (
             <div className="text-white/60 text-sm">
-              {isArtist ? `${reviews.toLocaleString()} albums` : `${reviews.toLocaleString()} reviews`}
+              {reviews.toLocaleString()} {reviewsLabel ?? (isArtist ? 'albums' : 'reviews')}
             </div>
           )}
         </div>

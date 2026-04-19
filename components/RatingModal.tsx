@@ -11,6 +11,7 @@ interface RatingModalProps {
     id: number | string;
     title: string;
     subtitle?: string;
+    seriesLabel?: string; // e.g. "Kingsbridge #1"
     year?: number;
     rating: number;
     tmdbRating?: number;
@@ -162,7 +163,9 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
       });
 
       if (!response.ok) {
-        throw new Error('Failed to save rating');
+        const errText = await response.text().catch(() => '');
+        console.error(`Rating save failed [${response.status}]:`, errText);
+        throw new Error(errText || 'Failed to save rating');
       }
 
       const savedRating = await response.json();
@@ -289,8 +292,14 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
         </div>
       )}
 
-      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div className="bg-gradient-to-br from-[var(--accent-from)]-800 to-[var(--accent-to)]-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto">
+      <div
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+        onClick={handleClose}
+      >
+        <div
+          className="bg-gradient-to-br from-[var(--accent-from)]-800 to-[var(--accent-to)]-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             onClick={handleClose}
             className="absolute top-4 right-4 text-white/60 hover:text-white transition"
@@ -307,6 +316,13 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               )}
             </div>
             <h2 className="text-3xl font-bold text-white mb-2">{item.title}</h2>
+            {item.seriesLabel && (
+              <div className="flex justify-center mb-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-semibold rounded-full">
+                  {item.seriesLabel}
+                </span>
+              </div>
+            )}
             {item.subtitle && (
               <p className="text-white/70">
                 {item.artistHref ? (

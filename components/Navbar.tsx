@@ -8,12 +8,13 @@ interface NavbarProps {
   activePage?: string;
 }
 
-const pageAccent: Record<string, { logoBg: string; underline: string; avatarBorder: string; avatarBg: string; signUpBg: string; signUpShadow: string }> = {
+const pageAccent: Record<string, { logoBg: string; underline: string; avatarBorder: string; avatarBg: string; loginBorder: string; signUpBg: string; signUpShadow: string }> = {
   movies: {
     logoBg: "bg-pink-600",
     underline: "border-pink-500",
     avatarBorder: "border-pink-500",
     avatarBg: "bg-pink-600",
+    loginBorder: "border-pink-500/60 hover:border-pink-400",
     signUpBg: "bg-pink-600 hover:bg-pink-500",
     signUpShadow: "hover:shadow-pink-500/50",
   },
@@ -22,6 +23,7 @@ const pageAccent: Record<string, { logoBg: string; underline: string; avatarBord
     underline: "border-sky-400",
     avatarBorder: "border-sky-400",
     avatarBg: "bg-sky-500",
+    loginBorder: "border-sky-400/60 hover:border-sky-300",
     signUpBg: "bg-sky-500 hover:bg-sky-400",
     signUpShadow: "hover:shadow-sky-500/50",
   },
@@ -30,14 +32,43 @@ const pageAccent: Record<string, { logoBg: string; underline: string; avatarBord
     underline: "border-violet-500",
     avatarBorder: "border-violet-500",
     avatarBg: "bg-violet-600",
+    loginBorder: "border-violet-500/60 hover:border-violet-400",
     signUpBg: "bg-violet-600 hover:bg-violet-500",
     signUpShadow: "hover:shadow-violet-500/50",
+  },
+  books: {
+    logoBg: "bg-orange-600",
+    underline: "border-orange-500",
+    avatarBorder: "border-orange-500",
+    avatarBg: "bg-orange-600",
+    loginBorder: "border-orange-500/60 hover:border-orange-400",
+    signUpBg: "bg-orange-600 hover:bg-orange-500",
+    signUpShadow: "hover:shadow-orange-500/50",
+  },
+  "video-games": {
+    logoBg: "bg-emerald-600",
+    underline: "border-emerald-500",
+    avatarBorder: "border-emerald-500",
+    avatarBg: "bg-emerald-600",
+    loginBorder: "border-emerald-500/60 hover:border-emerald-400",
+    signUpBg: "bg-emerald-600 hover:bg-emerald-500",
+    signUpShadow: "hover:shadow-emerald-500/50",
+  },
+  podcasts: {
+    logoBg: "bg-rose-600",
+    underline: "border-rose-500",
+    avatarBorder: "border-rose-500",
+    avatarBg: "bg-rose-600",
+    loginBorder: "border-rose-500/60 hover:border-rose-400",
+    signUpBg: "bg-rose-600 hover:bg-rose-500",
+    signUpShadow: "hover:shadow-rose-500/50",
   },
   default: {
     logoBg: "bg-gradient-to-br from-green-500 to-emerald-500",
     underline: "border-green-500",
     avatarBorder: "border-green-500",
     avatarBg: "bg-gradient-to-br from-green-500 to-emerald-500",
+    loginBorder: "border-white/30",
     signUpBg: "bg-gradient-to-r from-green-500 to-emerald-500 hover:shadow-lg hover:shadow-green-500/50",
     signUpShadow: "",
   },
@@ -135,7 +166,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             <>
               <a
                 href="/auth?mode=login"
-                className="px-5 py-2 text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
+                className={`px-5 py-2 text-white border ${accent.loginBorder} rounded-lg hover:bg-white/10 transition`}
               >
                 Log In
               </a>
@@ -215,7 +246,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             <>
               <a
                 href="/auth"
-                className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
+                className={`px-5 py-2 text-center text-white border ${accent.loginBorder} rounded-lg hover:bg-white/10 transition`}
               >
                 Log In
               </a>
