@@ -93,7 +93,7 @@ export default function TVShowDetailPage() {
   const [userRatings, setUserRatings] = useState<Map<string, { rating: number; scale: string }>>(
     new Map()
   );
-  const [ratingItem, setRatingItem] = useState<any>(null);
+  const [ratingItem, setRatingItem] = useState<{ id: number | string; title: string; subtitle?: string; year?: number; rating: number; tmdbRating?: number; reviews: number; image: string } | null>(null);
   const [ratingItemType, setRatingItemType] = useState<string>('tv-show');
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -130,10 +130,10 @@ export default function TVShowDetailPage() {
       const map = new Map<string, { rating: number; scale: string }>();
       const sid = String(showId);
 
-      const add = (items: any[], type: string) => {
+      const add = (items: { itemId: string; rating: number; ratingScale?: string }[], type: string) => {
         items
-          .filter((r: any) => String(r.itemId) === sid || String(r.itemId).startsWith(`${sid}-`))
-          .forEach((r: any) => {
+          .filter((r) => String(r.itemId) === sid || String(r.itemId).startsWith(`${sid}-`))
+          .forEach((r) => {
             map.set(`${type}:${r.itemId}`, { rating: r.rating, scale: r.ratingScale || '5' });
           });
       };
@@ -147,25 +147,25 @@ export default function TVShowDetailPage() {
     }
   }, [session, showId]);
 
-  useEffect(() => {
-    fetchUserRatings();
-  }, [fetchUserRatings]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { fetchUserRatings(); }, [fetchUserRatings]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  const getRating = (type: string, itemId: string) =>
-    userRatings.get(`${type}:${itemId}`);
+  const getRating = useCallback((type: string, itemId: string) =>
+    userRatings.get(`${type}:${itemId}`),
+  [userRatings]);
 
-  const convertRating = (rating: number, scale: string): number => {
+  const convertRating = useCallback((rating: number, scale: string): number => {
     const origScale = parseInt(scale || '5');
     const newScale = parseInt(userScale);
     if (origScale === newScale) return rating;
     const c = (rating / origScale) * newScale;
     return userPrecision === 'whole' ? Math.round(c) : Math.round(c * 10) / 10;
-  };
+  }, [userScale, userPrecision]);
 
-  const formatRating = (rating: number, scale: string): number => {
+  const formatRating = useCallback((rating: number, scale: string): number => {
     return convertRating(rating, scale);
-  };
+  }, [convertRating]);
 
   // ── Avg rating calculations ────────────────────────────────────────────────
   // Show avg updates as each season is rated — no need to rate all seasons first.
@@ -177,7 +177,7 @@ export default function TVShowDetailPage() {
     if (rated.length === 0) return null;
     const sum = rated.reduce((acc, r) => acc + convertRating(r.rating, r.scale), 0);
     return { avg: sum / rated.length, ratedCount: rated.length, totalCount: show.seasons.length };
-  }, [show, userRatings, userScale]);
+  }, [show, userRatings, userScale, userPrecision, showId, getRating, convertRating]);
 
   // Compute season avg purely from userRatings map — no need to expand the season first.
   // We scan for all keys matching tv-episode:${showId}-${sn}-* and compare against episodeCount.
@@ -193,7 +193,7 @@ export default function TVShowDetailPage() {
       const sum = epRatings.reduce((acc, r) => acc + convertRating(r.rating, r.scale), 0);
       return sum / epRatings.length;
     },
-    [userRatings, showId, userScale]
+    [userRatings, showId, convertRating]
   );
 
   // ── Season expand / load episodes ─────────────────────────────────────────
@@ -595,7 +595,7 @@ function EpisodeRow({
   const epNum = String(episode.episodeNumber).padStart(2, '0');
 
   return (
-    <div className="px-4 py-3 hover:bg-white/5 transition group">
+    <div onClick={onRate} className="px-4 py-3 hover:bg-white/[0.07] transition group cursor-pointer">
       <div className="flex items-start gap-3">
         {/* Episode still */}
         {episode.image ? (
@@ -642,7 +642,7 @@ function EpisodeRow({
               </p>
               {episode.overview.length > 120 && (
                 <button
-                  onClick={() => setExpanded(!expanded)}
+                  onClick={e => { e.stopPropagation(); setExpanded(!expanded); }}
                   className="text-violet-400 text-xs hover:text-violet-300 transition mt-0.5"
                 >
                   {expanded ? 'Less' : 'More'}
@@ -665,8 +665,8 @@ function EpisodeRow({
             </div>
           )}
           <button
-            onClick={onRate}
-            className="px-2.5 py-1 bg-violet-600/50 hover:bg-violet-600 text-white text-xs font-medium rounded-lg transition opacity-0 group-hover:opacity-100"
+            onClick={e => { e.stopPropagation(); onRate(); }}
+            className="px-2.5 py-1 bg-violet-600/50 hover:bg-violet-600 text-white text-xs font-medium rounded-lg transition"
           >
             {userRating ? 'Edit' : 'Rate'}
           </button>

@@ -391,7 +391,7 @@ export default function AccountPage() {
 
                         <div className="pt-6 border-t border-white/20">
                             <h3 className="text-xl font-semibold text-white mb-4">Change Password</h3>
-                            <p className="text-white/60 text-sm mb-4">Leave blank if you don't want to change your password</p>
+                            <p className="text-white/60 text-sm mb-4">Leave blank if you don&apos;t want to change your password</p>
 
                             <div className="space-y-4">
                                 <div>

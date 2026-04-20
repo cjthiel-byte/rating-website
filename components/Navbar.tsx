@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Star, Menu, X, LogOut, User } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 
@@ -77,35 +78,35 @@ const pageAccent: Record<string, { logoBg: string; underline: string; avatarBord
 export default function Navbar({ activePage = "home" }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
 
   const accent = pageAccent[activePage] ?? pageAccent.default;
 
   const navItems = [
     { name: "Home", href: "/" },
     { name: "Movies", href: "/movies" },
+    { name: "TV Shows", href: "/tv" },
+    { name: "Music", href: "/music" },
+    { name: "Podcasts", href: "/podcasts" },
     { name: "Books", href: "/books" },
     { name: "Video Games", href: "/video-games" },
-    { name: "Music", href: "/music" },
-    { name: "TV Shows", href: "/tv" },
-    { name: "Podcasts", href: "/podcasts" },
     ...(session ? [{ name: "My Ratings", href: "/my-ratings" }] : []),
   ];
 
   return (
     <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20 relative z-50">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        <a href="/" className="flex items-center space-x-2">
+        <Link href="/" className="flex items-center space-x-2">
           <div className={`w-10 h-10 ${accent.logoBg} rounded-lg flex items-center justify-center`}>
             <Star className="w-6 h-6 text-white fill-white" />
           </div>
           <span className="text-2xl font-bold text-white">RateIt</span>
-        </a>
+        </Link>
 
         {/* Desktop nav */}
         <div className="hidden lg:flex items-center space-x-6">
           {navItems.map((item) => (
-            <a
+            <Link
               key={item.name}
               href={item.href}
               className={`transition font-medium ${activePage === item.name.toLowerCase().replace(" ", "-")
@@ -114,10 +115,12 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                 }`}
             >
               {item.name}
-            </a>
+            </Link>
           ))}
 
-          {session ? (
+          {status === 'loading' ? (
+            <div className={`w-10 h-10 rounded-full ${accent.avatarBg} opacity-30 animate-pulse`} />
+          ) : session ? (
             <div className="relative">
               <button
                 onClick={() => setProfileMenuOpen(!profileMenuOpen)}
@@ -147,13 +150,13 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                     </p>
                   </div>
 
-                  <a href="/account"
+                  <Link href="/account"
                     className="block px-4 py-2 text-white/80 hover:bg-white/10 transition"
                   >
                     Account Settings
-                  </a>
+                  </Link>
                   <button
-                    onClick={() => signOut()}
+                    onClick={() => signOut({ callbackUrl: '/' })}
                     className="w-full text-left px-4 py-2 text-white/80 hover:bg-white/10 transition flex items-center space-x-2"
                   >
                     <LogOut className="w-4 h-4" />
@@ -164,18 +167,18 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             </div>
           ) : (
             <>
-              <a
+              <Link
                 href="/auth?mode=login"
                 className={`px-5 py-2 text-white border ${accent.loginBorder} rounded-lg hover:bg-white/10 transition`}
               >
                 Log In
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/auth"
                 className={`px-5 py-2 ${accent.signUpBg} text-white rounded-lg hover:shadow-lg ${accent.signUpShadow} transition`}
               >
                 Sign Up
-              </a>
+              </Link>
             </>
           )}
         </div>
@@ -194,7 +197,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
       {menuOpen && (
         <div className="lg:hidden bg-black/90 backdrop-blur-sm border-t border-white/10 px-6 py-4 flex flex-col space-y-4">
           {navItems.map((item) => (
-            <a
+            <Link
               key={item.name}
               href={item.href}
               onClick={() => setMenuOpen(false)}
@@ -204,10 +207,12 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                 }`}
             >
               {item.name}
-            </a>
+            </Link>
           ))}
 
-          {session ? (
+          {status === 'loading' ? (
+            <div className={`w-10 h-10 rounded-full ${accent.avatarBg} opacity-30 animate-pulse`} />
+          ) : session ? (
             <>
               <div className="pt-4 border-t border-white/10">
                 <div className="flex items-center space-x-3 mb-4">
@@ -229,13 +234,13 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
                 </div>
               </div>
 
-              <a href="/account"
+              <Link href="/account"
                 className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition"
               >
                 Account Settings
-              </a>
+              </Link>
               <button
-                onClick={() => signOut()}
+                onClick={() => signOut({ callbackUrl: '/' })}
                 className="px-5 py-2 text-center text-white border border-white/30 rounded-lg hover:bg-white/10 transition flex items-center justify-center space-x-2"
               >
                 <LogOut className="w-4 h-4" />
@@ -244,18 +249,18 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
             </>
           ) : (
             <>
-              <a
-                href="/auth"
+              <Link
+                href="/auth?mode=login"
                 className={`px-5 py-2 text-center text-white border ${accent.loginBorder} rounded-lg hover:bg-white/10 transition`}
               >
                 Log In
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/auth"
                 className={`px-5 py-2 text-center ${accent.signUpBg} text-white rounded-lg hover:shadow-lg ${accent.signUpShadow} transition`}
               >
                 Sign Up
-              </a>
+              </Link>
             </>
           )}
         </div>

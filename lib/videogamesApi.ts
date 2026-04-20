@@ -1,6 +1,19 @@
 const API_KEY = process.env.NEXT_PUBLIC_RAWG_API_KEY;
 const BASE_URL = 'https://api.rawg.io/api';
 
+interface RAWGGameRaw {
+  id: number;
+  name?: string;
+  released?: string;
+  genres?: { name: string }[];
+  rating?: number;
+  ratings_count?: number;
+  platforms?: { platform: { name: string } }[];
+  background_image?: string;
+  description_raw?: string;
+  clip?: { clips?: { '320'?: { url?: string } }; clip?: string };
+}
+
 export interface VideoGame {
   id: number;
   title: string;
@@ -57,17 +70,17 @@ export async function fetchPopularGames(
       return [];
     }
 
-    return data.results.map((game: any) => ({
+    return (data.results as RAWGGameRaw[]).map((game) => ({
       id: game.id,
       title: game.name || 'Unknown Title',
       year: game.released ? new Date(game.released).getFullYear() : 0,
-      genres: game.genres?.map((g: any) => g.name) ?? ['Unknown'],
+      genres: game.genres?.map((g) => g.name) ?? ['Unknown'],
       rating: game.rating
         ? convertRAWGRating(game.rating, userScale, userPrecision)
         : 0,
       rawgRating: game.rating,
       reviews: game.ratings_count || 0,
-      platforms: game.platforms?.map((p: any) => p.platform.name) ?? [],
+      platforms: game.platforms?.map((p) => p.platform.name) ?? [],
       image: game.background_image || '🎮',
       overview: game.description_raw || '',
       clipUrl: game.clip?.clips?.['320']?.url || game.clip?.clip || undefined,
@@ -100,17 +113,17 @@ export async function searchGames(
       return [];
     }
 
-    return data.results.map((game: any) => ({
+    return (data.results as RAWGGameRaw[]).map((game) => ({
       id: game.id,
       title: game.name || 'Unknown Title',
       year: game.released ? new Date(game.released).getFullYear() : 0,
-      genres: game.genres?.map((g: any) => g.name) ?? ['Unknown'],
+      genres: game.genres?.map((g) => g.name) ?? ['Unknown'],
       rating: game.rating
         ? convertRAWGRating(game.rating, userScale, userPrecision)
         : 0,
       rawgRating: game.rating,
       reviews: game.ratings_count || 0,
-      platforms: game.platforms?.map((p: any) => p.platform.name) ?? [],
+      platforms: game.platforms?.map((p) => p.platform.name) ?? [],
       image: game.background_image || '🎮',
       overview: game.description_raw || '',
       clipUrl: game.clip?.clips?.['320']?.url || game.clip?.clip || undefined,
@@ -118,6 +131,29 @@ export async function searchGames(
   } catch (error) {
     console.error('Error searching games:', error);
     return [];
+  }
+}
+
+export async function fetchGameById(id: string | number): Promise<VideoGame | null> {
+  try {
+    const response = await fetch(`${BASE_URL}/games/${id}?key=${API_KEY}`);
+    if (!response.ok) return null;
+    const game: RAWGGameRaw = await response.json();
+    return {
+      id: game.id,
+      title: game.name || 'Unknown Title',
+      year: game.released ? new Date(game.released).getFullYear() : 0,
+      genres: game.genres?.map((g) => g.name) ?? ['Unknown'],
+      rating: game.rating ?? 0,
+      rawgRating: game.rating,
+      reviews: game.ratings_count || 0,
+      platforms: game.platforms?.map((p) => p.platform.name) ?? [],
+      image: game.background_image || '🎮',
+      overview: game.description_raw || '',
+      clipUrl: game.clip?.clips?.['320']?.url || game.clip?.clip || undefined,
+    };
+  } catch {
+    return null;
   }
 }
 

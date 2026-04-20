@@ -1,6 +1,18 @@
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const BASE_URL = 'https://api.themoviedb.org/3';
 
+interface TMDBMovieRaw {
+  id: number;
+  title?: string;
+  release_date?: string;
+  genre_ids?: number[];
+  genres?: { name: string }[];
+  vote_average?: number;
+  vote_count?: number;
+  poster_path?: string;
+  overview?: string;
+}
+
 // TMDB Genre mapping
 export const GENRE_MAP: { [key: number]: string } = {
   28: 'Action',
@@ -89,7 +101,7 @@ export async function fetchPopularMovies(
       return [];
     }
 
-    return data.results.map((movie: any) => ({
+    return data.results.map((movie: TMDBMovieRaw) => ({
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
@@ -131,7 +143,7 @@ export async function searchMovies(
       return [];
     }
 
-    return data.results.map((movie: any) => ({
+    return data.results.map((movie: TMDBMovieRaw) => ({
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
@@ -177,7 +189,7 @@ export async function fetchMovieById(
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genres: movie.genres ? movie.genres.map((g: any) => g.name) : ['Unknown'],
+      genres: movie.genres ? movie.genres.map((g) => g.name) : ['Unknown'],
       rating: movie.vote_average
         ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
         : 0,

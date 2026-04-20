@@ -1,5 +1,26 @@
 const ITUNES_BASE = 'https://itunes.apple.com';
 
+interface iTunesRawItem {
+  wrapperType?: string;
+  kind?: string;
+  artistId?: number;
+  artistName?: string;
+  primaryGenreName?: string;
+  collectionId?: number;
+  collectionName?: string;
+  trackId?: number;
+  trackName?: string;
+  releaseDate?: string;
+  trackCount?: number;
+  artworkUrl100?: string;
+  trackTimeMillis?: number;
+  previewUrl?: string;
+  id?: string;
+  name?: string;
+  genres?: { name: string }[];
+  url?: string;
+}
+
 export type MusicKind = 'artist' | 'album' | 'song';
 
 export interface MusicItem {
@@ -37,7 +58,7 @@ function parseYear(dateStr: string | undefined): number {
   return new Date(dateStr).getFullYear();
 }
 
-function iTunesResultToMusicItem(item: any): MusicItem | null {
+function iTunesResultToMusicItem(item: iTunesRawItem): MusicItem | null {
   const type = item.wrapperType;
 
   if (type === 'artist') {
@@ -99,13 +120,13 @@ export async function fetchPopularMusic(): Promise<MusicItem[]> {
     if (!response.ok) throw new Error(`RSS error: ${response.status}`);
 
     const data = await response.json();
-    const results: any[] = data?.feed?.results ?? [];
+    const results: iTunesRawItem[] = data?.feed?.results ?? [];
     if (results.length === 0) return [];
 
     // Batch-lookup album IDs via iTunes to get artistId for each album (one request)
     const artistIdMap = new Map<string, number>();
     try {
-      const ids = results.map((item: any) => item.id).join(',');
+      const ids = results.map((item) => item.id).join(',');
       const lookupRes = await fetch(`${ITUNES_BASE}/lookup?id=${ids}`);
       if (lookupRes.ok) {
         const lookupData = await lookupRes.json();
@@ -117,12 +138,12 @@ export async function fetchPopularMusic(): Promise<MusicItem[]> {
       }
     } catch { /* non-critical */ }
 
-    return results.map((item: any): MusicItem => ({
+    return results.map((item): MusicItem => ({
       id: parseInt(item.id),
       title: item.name || 'Unknown Album',
       subtitle: item.artistName || '',
       year: item.releaseDate ? parseYear(item.releaseDate) : 0,
-      genres: item.genres ? item.genres.map((g: any) => g.name).filter(Boolean) : [],
+      genres: item.genres ? item.genres.map((g) => g.name).filter(Boolean) : [],
       rating: 0,
       reviews: 0,
       image: upgradeArtwork(item.artworkUrl100),
@@ -143,7 +164,7 @@ async function fetchArtistTopArtwork(artistId: number): Promise<string | null> {
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
-    const album = (data?.results ?? []).find((r: any) => r.wrapperType === 'collection');
+    const album = (data?.results as iTunesRawItem[] ?? []).find((r) => r.wrapperType === 'collection');
     return album?.artworkUrl100 ? upgradeArtwork(album.artworkUrl100) : null;
   } catch {
     return null;
@@ -161,7 +182,7 @@ export async function searchMusic(
     if (!response.ok) throw new Error(`Search error: ${response.status}`);
 
     const data = await response.json();
-    const results: any[] = data?.results ?? [];
+    const results: iTunesRawItem[] = data?.results ?? [];
 
     const items = results
       .map(iTunesResultToMusicItem)
@@ -196,7 +217,7 @@ export async function fetchArtistDiscography(artistId: number): Promise<{
     if (!response.ok) throw new Error(`Lookup error: ${response.status}`);
 
     const data = await response.json();
-    const results: any[] = data?.results ?? [];
+    const results: iTunesRawItem[] = data?.results ?? [];
 
     let artist: MusicItem | null = null;
     const albums: MusicItem[] = [];
@@ -237,7 +258,7 @@ export async function fetchAlbumTracks(albumId: number): Promise<{
     if (!response.ok) throw new Error(`Lookup error: ${response.status}`);
 
     const data = await response.json();
-    const results: any[] = data?.results ?? [];
+    const results: iTunesRawItem[] = data?.results ?? [];
 
     let album: MusicItem | null = null;
     const tracks: MusicItem[] = [];

@@ -1,5 +1,27 @@
 const ITUNES_BASE = 'https://itunes.apple.com';
 
+interface iTunesPodcastRaw {
+  kind?: string;
+  wrapperType?: string;
+  collectionId?: number;
+  trackId?: number;
+  collectionName?: string;
+  trackName?: string;
+  artistName?: string;
+  primaryGenreName?: string;
+  artworkUrl100?: string;
+  artworkUrl600?: string;
+  releaseDate?: string;
+  trackCount?: number;
+  description?: string;
+  shortDescription?: string;
+  trackTimeMillis?: number;
+  previewUrl?: string;
+  id?: string;
+  name?: string;
+  genres?: { name: string }[];
+}
+
 export type PodcastKind = 'podcast' | 'episode';
 
 export interface PodcastItem {
@@ -41,12 +63,12 @@ export async function fetchPopularPodcasts(): Promise<PodcastItem[]> {
     const response = await fetch('/api/podcasts/popular');
     if (!response.ok) throw new Error(`RSS error: ${response.status}`);
     const data = await response.json();
-    const results: any[] = data?.feed?.results ?? [];
+    const results: iTunesPodcastRaw[] = data?.feed?.results ?? [];
     if (results.length === 0) return [];
 
     // Batch lookup to get artistName and episodeCount
-    const ids = results.map((item: any) => item.id).join(',');
-    const lookupMap = new Map<string, any>();
+    const ids = results.map((item) => item.id).join(',');
+    const lookupMap = new Map<string, iTunesPodcastRaw>();
     try {
       const lookupRes = await fetch(`${ITUNES_BASE}/lookup?id=${ids}`);
       if (lookupRes.ok) {
@@ -58,14 +80,14 @@ export async function fetchPopularPodcasts(): Promise<PodcastItem[]> {
       }
     } catch { /* non-critical */ }
 
-    return results.map((item: any): PodcastItem => {
+    return results.map((item): PodcastItem => {
       const extra = lookupMap.get(item.id);
       return {
         id: parseInt(item.id),
         title: item.name || 'Unknown Podcast',
         subtitle: item.artistName || extra?.artistName || '',
         year: item.releaseDate ? parseYear(item.releaseDate) : 0,
-        genres: item.genres ? item.genres.map((g: any) => g.name).filter(Boolean) : [],
+        genres: item.genres ? item.genres.map((g) => g.name).filter(Boolean) : [],
         image: upgradeArtwork(item.artworkUrl100),
         kind: 'podcast',
         episodeCount: extra?.trackCount,
@@ -86,7 +108,7 @@ export async function searchPodcasts(
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Search error: ${response.status}`);
     const data = await response.json();
-    const results: any[] = data?.results ?? [];
+    const results: iTunesPodcastRaw[] = data?.results ?? [];
 
     const items: PodcastItem[] = [];
     for (const item of results) {
@@ -133,7 +155,7 @@ export async function fetchPodcastEpisodes(podcastId: number): Promise<{
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Lookup error: ${response.status}`);
     const data = await response.json();
-    const results: any[] = data?.results ?? [];
+    const results: iTunesPodcastRaw[] = data?.results ?? [];
 
     let podcast: PodcastItem | null = null;
     const episodes: PodcastItem[] = [];
@@ -174,6 +196,30 @@ export async function fetchPodcastEpisodes(podcastId: number): Promise<{
   } catch (error) {
     console.error('Error fetching podcast episodes:', error);
     return { podcast: null, episodes: [] };
+  }
+}
+
+export async function fetchPodcastById(id: string | number): Promise<PodcastItem | null> {
+  try {
+    // Use server-side route to avoid CORS/availability differences with direct iTunes calls
+    const response = await fetch(`/api/podcasts/lookup?id=${id}`);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const item: iTunesPodcastRaw = data?.results?.[0];
+    if (!item) return null;
+    const isEpisode = item.kind === 'podcast-episode' || item.wrapperType === 'podcastEpisode';
+    return {
+      id: item.collectionId || item.trackId || Number(id),
+      title: isEpisode ? (item.trackName || 'Unknown Episode') : (item.collectionName || item.trackName || 'Unknown'),
+      subtitle: isEpisode ? (item.collectionName || item.artistName || '') : (item.artistName || ''),
+      year: parseYear(item.releaseDate),
+      genres: item.primaryGenreName ? [item.primaryGenreName] : [],
+      image: upgradeArtwork(item.artworkUrl600 || item.artworkUrl100),
+      kind: isEpisode ? 'episode' : 'podcast',
+      episodeCount: item.trackCount,
+    };
+  } catch {
+    return null;
   }
 }
 

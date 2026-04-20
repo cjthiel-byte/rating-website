@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { Star, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -146,10 +147,10 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900 flex items-center justify-center p-6">
       <div className="fixed top-8 left-8 z-50">
-        <a href="/" className="flex items-center space-x-2">
+        <Link href="/" className="flex items-center space-x-2">
             <Star className="w-6 h-6 text-white fill-white" />
           <span className="text-2xl font-bold text-white">RateIt</span>
-        </a>
+        </Link>
       </div>
 
       <div className="w-full max-w-md mt-20">

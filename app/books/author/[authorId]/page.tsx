@@ -159,6 +159,8 @@ export default function AuthorPage() {
   const [showNoCover, setShowNoCover] = useState(false);
   const [bookSearch, setBookSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [prevSearch, setPrevSearch] = useState('');
+  const [prevNoCover, setPrevNoCover] = useState(false);
   const [olOnline, setOlOnline] = useState<boolean | null>(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -228,6 +230,7 @@ export default function AuthorPage() {
     } catch { /* silent */ }
   }, [session]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { fetchUserRatings(); }, [fetchUserRatings]);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -279,8 +282,12 @@ export default function AuthorPage() {
     );
   }, [allBooks, bookSearch, showNoCover]);
 
-  // Reset pagination when search/filter changes
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [bookSearch, showNoCover]);
+  // Reset pagination when search/filter changes (render-phase derived state)
+  if (prevSearch !== bookSearch || prevNoCover !== showNoCover) {
+    setPrevSearch(bookSearch);
+    setPrevNoCover(showNoCover);
+    setVisibleCount(PAGE_SIZE);
+  }
 
   const visibleBooks = filteredBooks.slice(0, visibleCount);
   const hasMore = visibleCount < filteredBooks.length;

@@ -1,5 +1,47 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 
+interface TMDBShowRaw {
+  id: number;
+  name?: string;
+  original_name?: string;
+  first_air_date?: string;
+  last_air_date?: string;
+  in_production?: boolean;
+  genres?: ({ name: string } | string)[];
+  vote_average?: number;
+  vote_count?: number;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  overview?: string;
+  status?: string;
+  networks?: { name: string }[];
+  number_of_seasons?: number;
+  seasons?: TMDBSeasonRaw[];
+}
+
+interface TMDBSeasonRaw {
+  id: number;
+  season_number: number;
+  name?: string;
+  overview?: string;
+  episode_count: number;
+  air_date?: string;
+  poster_path?: string | null;
+  vote_average?: number;
+}
+
+interface TMDBEpisodeRaw {
+  id: number;
+  season_number: number;
+  episode_number: number;
+  name?: string;
+  overview?: string;
+  air_date?: string;
+  runtime?: number | null;
+  still_path?: string | null;
+  vote_average?: number;
+}
+
 function apiKey() {
   return process.env.NEXT_PUBLIC_TMDB_API_KEY ?? '';
 }
@@ -77,14 +119,14 @@ export interface TVRatingDetails {
   kind: 'show' | 'season' | 'episode';
 }
 
-function mapShow(d: any): TVShow {
+function mapShow(d: TMDBShowRaw): TVShow {
   return {
     id: d.id,
     title: d.name || d.original_name || '',
     year: parseYear(d.first_air_date),
     lastAirYear: parseYear(d.last_air_date),
     inProduction: d.in_production ?? false,
-    genres: (d.genres ?? []).map((g: any) => (typeof g === 'object' ? g.name : String(g))),
+    genres: (d.genres ?? []).map((g) => (typeof g === 'object' ? g.name : String(g))),
     rating: d.vote_average ?? 0,
     reviews: d.vote_count ?? 0,
     image: posterUrl(d.poster_path),
@@ -126,9 +168,9 @@ export async function fetchShowDetails(showId: number | string): Promise<TVShowD
     if (!res.ok) return null;
     const d = await res.json();
 
-    const seasons: TVSeason[] = (d.seasons ?? [])
-      .filter((s: any) => s.season_number > 0)
-      .map((s: any): TVSeason => ({
+    const seasons: TVSeason[] = ((d.seasons ?? []) as TMDBSeasonRaw[])
+      .filter((s) => s.season_number > 0)
+      .map((s): TVSeason => ({
         id: s.id,
         seasonNumber: s.season_number,
         name: s.name || `Season ${s.season_number}`,
@@ -160,7 +202,7 @@ export async function fetchSeasonEpisodes(
     );
     if (!res.ok) return [];
     const d = await res.json();
-    return (d.episodes ?? []).map((e: any): TVEpisode => ({
+    return ((d.episodes ?? []) as TMDBEpisodeRaw[]).map((e): TVEpisode => ({
       id: e.id,
       showId: Number(showId),
       seasonNumber: e.season_number,
