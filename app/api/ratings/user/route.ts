@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const itemType = searchParams.get('itemType')
 
-    const where: any = {
+    const where: { userId: string; itemType?: string } = {
       userId: session.user.id
     }
 

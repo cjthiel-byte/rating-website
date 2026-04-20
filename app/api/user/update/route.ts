@@ -69,7 +69,7 @@ export async function POST(request: Request) {
         }
 
         // Prepare update data
-        const updateData: any = {}
+        const updateData: { name?: string; email?: string; ratingScale?: string; ratingPrecision?: string; password?: string } = {}
         if (name) updateData.name = name
         if (email) updateData.email = email
 

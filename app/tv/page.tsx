@@ -50,7 +50,7 @@ export default function TVShowsPage() {
       if (showRes.ok) {
         const data = await showRes.json();
         const map = new Map<string, { rating: number; scale: string }>();
-        data.forEach((r: any) =>
+        data.forEach((r: { itemId: string; rating: number; ratingScale?: string }) =>
           map.set(String(r.itemId), { rating: r.rating, scale: r.ratingScale || '5' })
         );
         setShowRatings(map);
@@ -60,7 +60,7 @@ export default function TVShowsPage() {
         const data = await seasonRes.json();
         // Group season ratings by showId and compute avg
         const byShow = new Map<string, { rating: number; scale: string }[]>();
-        data.forEach((r: any) => {
+        data.forEach((r: { itemId: string; rating: number; ratingScale?: string }) => {
           const showId = String(r.itemId).split('-')[0];
           if (!byShow.has(showId)) byShow.set(showId, []);
           byShow.get(showId)!.push({ rating: r.rating, scale: r.ratingScale || '5' });

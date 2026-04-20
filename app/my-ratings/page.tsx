@@ -1,7 +1,8 @@
 "use client"
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Star, Calendar, MoreVertical, Edit2, Trash2, CheckCircle, XCircle, X } from 'lucide-react';
+import { Star, Calendar, Trash2, CheckCircle, XCircle, X, Search, LayoutGrid, List } from 'lucide-react';
+import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import RatingModal from '../../components/RatingModal';
 import { useSession } from 'next-auth/react';
@@ -10,6 +11,8 @@ import { fetchMovieById, Movie } from '../../lib/moviesApi';
 import { fetchMusicById, MusicItem } from '../../lib/musicApi';
 import { fetchTVRatingDetails, TVRatingDetails } from '../../lib/tvApi';
 import { fetchBookRatingDetails, BookRatingDetails } from '../../lib/booksApi';
+import { fetchGameById, VideoGame } from '../../lib/videogamesApi';
+import { fetchPodcastById, PodcastItem } from '../../lib/podcastsApi';
 
 interface UserRating {
   id: string;
@@ -26,7 +29,12 @@ interface EnrichedRating extends UserRating {
   musicDetails?: MusicItem | null;
   tvDetails?: TVRatingDetails | null;
   bookDetails?: BookRatingDetails | null;
+  gameDetails?: VideoGame | null;
+  podcastDetails?: PodcastItem | null;
 }
+
+type SortOption = 'newest' | 'oldest' | 'highest' | 'lowest' | 'az' | 'za';
+type ViewMode = 'grid' | 'list';
 
 const TV_TYPES = ['tv-show', 'tv-season', 'tv-episode'];
 const BOOK_TYPES = ['book', 'book-author', 'book-series'];
@@ -34,27 +42,37 @@ const BOOK_TYPES = ['book', 'book-author', 'book-series'];
 export default function MyRatingsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+
   const [ratings, setRatings] = useState<EnrichedRating[]>([]);
+  const [allRawRatings, setAllRawRatings] = useState<UserRating[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [musicSubFilter, setMusicSubFilter] = useState<'all' | 'artist' | 'album' | 'song'>('all');
   const [tvSubFilter, setTvSubFilter] = useState<'all' | 'tv-show' | 'tv-season' | 'tv-episode'>('all');
   const [bookSubFilter, setBookSubFilter] = useState<'all' | 'book' | 'book-author' | 'book-series'>('all');
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [selectedItem, setSelectedItem] = useState<{
+    id: number | string;
+    title: string;
+    subtitle?: string;
+    year?: number;
+    rating: number;
+    tmdbRating?: number;
+    reviews: number;
+    image: string;
+  } | null>(null);
   const [selectedItemType, setSelectedItemType] = useState<string>('movie');
   const [modalOpen, setModalOpen] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ show: boolean; ratingId: string | null; title: string }>({
-    show: false,
-    ratingId: null,
-    title: ''
+    show: false, ratingId: null, title: '',
   });
   const [toast, setToast] = useState<{ show: boolean; message: string; type: 'success' | 'error' }>({
-    show: false,
-    message: '',
-    type: 'success'
+    show: false, message: '', type: 'success',
   });
 
+  // ── Theme config ─────────────────────────────────────────────────────────────
   const themeConfig = {
     movies: {
       bg: 'from-purple-900 via-pink-900 to-red-900',
@@ -84,6 +102,20 @@ export default function MyRatingsPage() {
       spinnerColor: 'border-orange-500',
       cardBg: 'from-orange-600 to-amber-600',
     },
+    videogames: {
+      bg: 'from-violet-900 via-cyan-900 to-slate-900',
+      activeBtnBg: 'bg-gradient-to-r from-violet-500 to-cyan-400',
+      accentText: 'text-cyan-400',
+      spinnerColor: 'border-cyan-400',
+      cardBg: 'from-violet-600 to-cyan-600',
+    },
+    podcasts: {
+      bg: 'from-rose-900 via-pink-900 to-slate-900',
+      activeBtnBg: 'bg-gradient-to-r from-rose-500 to-pink-500',
+      accentText: 'text-rose-400',
+      spinnerColor: 'border-rose-500',
+      cardBg: 'from-rose-600 to-pink-600',
+    },
     default: {
       bg: 'from-slate-900 via-green-900 to-slate-900',
       activeBtnBg: 'bg-gradient-to-r from-green-500 to-emerald-500',
@@ -98,6 +130,8 @@ export default function MyRatingsPage() {
     if (filter === 'music') return 'music';
     if (filter === 'tv') return 'tv';
     if (filter === 'book') return 'books';
+    if (filter === 'video-game') return 'videogames';
+    if (filter === 'podcast') return 'podcasts';
     return 'default';
   }, [filter]);
 
@@ -106,6 +140,7 @@ export default function MyRatingsPage() {
   const userScale = session?.user?.ratingScale || '5';
   const userPrecision = session?.user?.ratingPrecision || 'whole';
 
+  // ── Helpers ──────────────────────────────────────────────────────────────────
   const showToast = (message: string, type: 'success' | 'error') => {
     setToast({ show: true, message, type });
     setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
@@ -124,44 +159,168 @@ export default function MyRatingsPage() {
     return converted % 1 === 0 ? converted.toFixed(0) : converted.toFixed(1);
   };
 
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/auth');
-    } else if (status === 'authenticated') {
-      fetchRatings();
+  const getRatingTitle = (r: EnrichedRating): string => {
+    const detail = r.movieDetails?.title || r.musicDetails?.title || r.tvDetails?.title ||
+      r.bookDetails?.title || r.gameDetails?.title || r.podcastDetails?.title;
+    if (detail) return detail;
+    if (r.itemType === 'podcast') return 'Unknown Podcast';
+    if (r.itemType === 'video-game') return 'Unknown Game';
+    if (r.itemType === 'music') return 'Unknown Track';
+    if (r.itemType === 'movie') return 'Unknown Movie';
+    if (TV_TYPES.includes(r.itemType)) return 'Unknown Show';
+    if (BOOK_TYPES.includes(r.itemType)) return 'Unknown Book';
+    return 'Unknown Item';
+  };
+
+  const getRatingSubtitle = (r: EnrichedRating): string => {
+    if (r.tvDetails?.subtitle) return r.tvDetails.subtitle;
+    if (r.bookDetails?.subtitle) return `${r.bookDetails.subtitle}${r.bookDetails.year ? ` · ${r.bookDetails.year}` : ''}`;
+    if (r.musicDetails?.subtitle) return `${r.musicDetails.subtitle}${r.musicDetails.year ? ` · ${r.musicDetails.year}` : ''}`;
+    if (r.movieDetails?.year) return String(r.movieDetails.year);
+    if (r.gameDetails?.genres?.length) return `${r.gameDetails.genres[0]}${r.gameDetails.year ? ` · ${r.gameDetails.year}` : ''}`;
+    if (r.podcastDetails?.subtitle) return `${r.podcastDetails.subtitle}${r.podcastDetails.year ? ` · ${r.podcastDetails.year}` : ''}`;
+    return '';
+  };
+
+  const getRatingImage = (r: EnrichedRating): string =>
+    r.movieDetails?.image || r.musicDetails?.image || r.tvDetails?.image || r.bookDetails?.image || r.gameDetails?.image || r.podcastDetails?.image || '⭐';
+
+  const getTypeLabel = (r: EnrichedRating): string => {
+    if (TV_TYPES.includes(r.itemType)) return tvKindLabel(r.itemType);
+    if (BOOK_TYPES.includes(r.itemType)) return bookKindLabel(r.itemType);
+    if (r.itemType === 'music' && r.musicDetails?.kind) return r.musicDetails.kind;
+    if (r.itemType === 'video-game') return 'Game';
+    if (r.itemType === 'podcast') return r.podcastDetails?.kind === 'episode' ? 'Episode' : 'Podcast';
+    return r.itemType;
+  };
+
+  const tvKindLabel = (t: string) =>
+    t === 'tv-show' ? 'Show' : t === 'tv-season' ? 'Season' : t === 'tv-episode' ? 'Episode' : t;
+
+  const bookKindLabel = (t: string) =>
+    t === 'book' ? 'Book' : t === 'book-author' ? 'Author' : t === 'book-series' ? 'Series' : t;
+
+  const canEdit = (rating: EnrichedRating) =>
+    (rating.itemType === 'movie' && !!rating.movieDetails) ||
+    (rating.itemType === 'music' && !!rating.musicDetails) ||
+    (TV_TYPES.includes(rating.itemType) && !!rating.tvDetails) ||
+    (BOOK_TYPES.includes(rating.itemType) && !!rating.bookDetails) ||
+    (rating.itemType === 'video-game' && !!rating.gameDetails) ||
+    (rating.itemType === 'podcast' && !!rating.podcastDetails);
+
+  // Returns a navigable href for the item's detail page, or null if none exists
+  const getDetailHref = (r: EnrichedRating): string | null => {
+    if (r.itemType === 'music' && r.musicDetails?.kind === 'artist') return `/music/${r.itemId}`;
+    if (r.itemType === 'music' && r.musicDetails?.artistId) return `/music/${r.musicDetails.artistId}`;
+    if (r.itemType === 'tv-show') return `/tv/${r.itemId}`;
+    if (r.itemType === 'tv-season' || r.itemType === 'tv-episode') return `/tv/${r.itemId.split('-')[0]}`;
+    if (r.itemType === 'book-author') return `/books/author/${r.itemId}`;
+    return null;
+  };
+
+  // Per-type left-border accent color for cards/rows
+  const typeAccentBorder = (r: EnrichedRating): string => {
+    if (r.itemType === 'movie') return 'border-l-pink-500/60';
+    if (r.itemType === 'music') return 'border-l-sky-500/60';
+    if (TV_TYPES.includes(r.itemType)) return 'border-l-violet-500/60';
+    if (BOOK_TYPES.includes(r.itemType)) return 'border-l-orange-500/60';
+    if (r.itemType === 'video-game') return 'border-l-cyan-500/60';
+    if (r.itemType === 'podcast') return 'border-l-rose-500/60';
+    return 'border-l-white/20';
+  };
+
+  // ── Stats (from all raw ratings, always up-to-date) ──────────────────────────
+  const stats = useMemo(() => {
+    const newScale = parseInt(userScale);
+    const avgRaw = allRawRatings.length > 0
+      ? allRawRatings.reduce((sum, r) => {
+          const origScale = parseInt(r.ratingScale || '5');
+          const converted = origScale === newScale ? r.rating : Math.round(((r.rating / origScale) * newScale) * 10) / 10;
+          return sum + converted;
+        }, 0) / allRawRatings.length
+      : 0;
+    const avg = userPrecision === 'whole'
+      ? Math.round(avgRaw).toString()
+      : avgRaw % 1 === 0 ? avgRaw.toFixed(0) : avgRaw.toFixed(1);
+
+    return {
+      avg,
+      counts: {
+        all: allRawRatings.length,
+        movie: allRawRatings.filter(r => r.itemType === 'movie').length,
+        music: allRawRatings.filter(r => r.itemType === 'music').length,
+        tv: allRawRatings.filter(r => TV_TYPES.includes(r.itemType)).length,
+        book: allRawRatings.filter(r => BOOK_TYPES.includes(r.itemType)).length,
+        'video-game': allRawRatings.filter(r => r.itemType === 'video-game').length,
+        podcast: allRawRatings.filter(r => r.itemType === 'podcast').length,
+      },
+    };
+  }, [allRawRatings, userScale, userPrecision]);
+
+  // ── Filtered + searched + sorted display list ────────────────────────────────
+  const displayedRatings = useMemo(() => {
+    let base = ratings;
+
+    // Primary type filter (client-side guard so stale ratings never bleed through)
+    if (filter === 'movie') base = base.filter(r => r.itemType === 'movie');
+    else if (filter === 'music') base = base.filter(r => r.itemType === 'music');
+    else if (filter === 'tv') base = base.filter(r => TV_TYPES.includes(r.itemType));
+    else if (filter === 'book') base = base.filter(r => BOOK_TYPES.includes(r.itemType));
+    else if (filter === 'video-game') base = base.filter(r => r.itemType === 'video-game');
+    else if (filter === 'podcast') base = base.filter(r => r.itemType === 'podcast');
+
+    // Sub-filters
+    if (filter === 'music' && musicSubFilter !== 'all')
+      base = base.filter(r => r.musicDetails?.kind === musicSubFilter);
+    if (filter === 'tv' && tvSubFilter !== 'all')
+      base = base.filter(r => r.itemType === tvSubFilter);
+    if (filter === 'book' && bookSubFilter !== 'all')
+      base = base.filter(r => r.itemType === bookSubFilter);
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      base = base.filter(r => {
+        const title = getRatingTitle(r).toLowerCase();
+        const subtitle = getRatingSubtitle(r).toLowerCase();
+        return title.includes(q) || subtitle.includes(q);
+      });
     }
+
+    return [...base].sort((a, b) => {
+      switch (sortBy) {
+        case 'newest': return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'oldest': return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'highest': return convertRating(b.rating, b.ratingScale) - convertRating(a.rating, a.ratingScale);
+        case 'lowest': return convertRating(a.rating, a.ratingScale) - convertRating(b.rating, b.ratingScale);
+        case 'az': return getRatingTitle(a).localeCompare(getRatingTitle(b));
+        case 'za': return getRatingTitle(b).localeCompare(getRatingTitle(a));
+      }
+    });
+  }, [ratings, filter, musicSubFilter, tvSubFilter, bookSubFilter, searchQuery, sortBy, userScale]);
+
+  // ── Data fetching ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (status === 'unauthenticated') router.push('/auth');
+    else if (status === 'authenticated') fetchAllRaw();
+  }, [status]);
+
+  useEffect(() => {
+    if (status === 'authenticated') fetchRatings();
   }, [status, filter]);
 
   useEffect(() => {
     if (filter !== 'music') setMusicSubFilter('all');
     if (filter !== 'tv') setTvSubFilter('all');
     if (filter !== 'book') setBookSubFilter('all');
+    setSearchQuery('');
   }, [filter]);
 
-  const displayedRatings = useMemo(() => {
-    let base = ratings;
-    if (filter === 'music' && musicSubFilter !== 'all') {
-      base = ratings.filter(r => r.musicDetails?.kind === musicSubFilter);
-    }
-    if (filter === 'tv' && tvSubFilter !== 'all') {
-      base = ratings.filter(r => r.itemType === tvSubFilter);
-    }
-    if (filter === 'book' && bookSubFilter !== 'all') {
-      base = ratings.filter(r => r.itemType === bookSubFilter);
-    }
-    return base;
-  }, [ratings, filter, musicSubFilter, tvSubFilter, bookSubFilter]);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('.menu-button') && !target.closest('.menu-dropdown')) {
-        setOpenMenuId(null);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
+  const fetchAllRaw = async () => {
+    try {
+      const res = await fetch('/api/ratings/user');
+      if (res.ok) setAllRawRatings(await res.json());
+    } catch {}
+  };
 
   const fetchRatings = async () => {
     setLoading(true);
@@ -175,36 +334,28 @@ export default function MyRatingsPage() {
       if (!response.ok) return;
 
       let data: UserRating[] = await response.json();
+      if (filter === 'tv') data = data.filter(r => TV_TYPES.includes(r.itemType));
+      else if (filter === 'book') data = data.filter(r => BOOK_TYPES.includes(r.itemType));
 
-      if (filter === 'tv') {
-        data = data.filter(r => TV_TYPES.includes(r.itemType));
-      } else if (filter === 'book') {
-        data = data.filter(r => BOOK_TYPES.includes(r.itemType));
-      }
-
-      const enrichedRatings = await Promise.all(
-        data.map(async (rating: UserRating) => {
-          if (rating.itemType === 'movie') {
-            const movieDetails = await fetchMovieById(rating.itemId, userScale, userPrecision);
-            return { ...rating, movieDetails };
-          }
-          if (rating.itemType === 'music') {
-            const musicDetails = await fetchMusicById(rating.itemId);
-            return { ...rating, musicDetails };
-          }
-          if (TV_TYPES.includes(rating.itemType)) {
-            const tvDetails = await fetchTVRatingDetails(rating.itemId, rating.itemType);
-            return { ...rating, tvDetails };
-          }
-          if (BOOK_TYPES.includes(rating.itemType)) {
-            const bookDetails = await fetchBookRatingDetails(rating.itemId, rating.itemType);
-            return { ...rating, bookDetails };
-          }
+      const enriched = await Promise.all(
+        data.map(async (rating) => {
+          if (rating.itemType === 'movie')
+            return { ...rating, movieDetails: await fetchMovieById(rating.itemId, userScale, userPrecision) };
+          if (rating.itemType === 'music')
+            return { ...rating, musicDetails: await fetchMusicById(rating.itemId) };
+          if (TV_TYPES.includes(rating.itemType))
+            return { ...rating, tvDetails: await fetchTVRatingDetails(rating.itemId, rating.itemType) };
+          if (BOOK_TYPES.includes(rating.itemType))
+            return { ...rating, bookDetails: await fetchBookRatingDetails(rating.itemId, rating.itemType) };
+          if (rating.itemType === 'video-game')
+            return { ...rating, gameDetails: await fetchGameById(rating.itemId) };
+          if (rating.itemType === 'podcast')
+            return { ...rating, podcastDetails: await fetchPodcastById(rating.itemId) };
           return rating;
         })
       );
 
-      setRatings(enrichedRatings);
+      setRatings(enriched);
     } catch (error) {
       console.error('Error fetching ratings:', error);
     } finally {
@@ -212,20 +363,13 @@ export default function MyRatingsPage() {
     }
   };
 
-  const toggleMenu = (ratingId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenMenuId(openMenuId === ratingId ? null : ratingId);
-  };
-
+  // ── Actions ───────────────────────────────────────────────────────────────────
   const handleEditRating = (rating: EnrichedRating, e: React.MouseEvent) => {
     e.stopPropagation();
-    setOpenMenuId(null);
-
     if (rating.itemType === 'movie' && rating.movieDetails) {
       setSelectedItem({
         id: parseInt(rating.itemId),
         title: rating.movieDetails.title,
-        subtitle: '',
         year: rating.movieDetails.year,
         rating: rating.movieDetails.rating,
         tmdbRating: rating.movieDetails.tmdbRating,
@@ -270,34 +414,52 @@ export default function MyRatingsPage() {
       });
       setSelectedItemType(rating.itemType);
       setModalOpen(true);
+    } else if (rating.itemType === 'video-game' && rating.gameDetails) {
+      setSelectedItem({
+        id: parseInt(rating.itemId),
+        title: rating.gameDetails.title,
+        year: rating.gameDetails.year,
+        rating: rating.gameDetails.rawgRating || 0,
+        reviews: rating.gameDetails.reviews,
+        image: rating.gameDetails.image,
+      });
+      setSelectedItemType('video-game');
+      setModalOpen(true);
+    } else if (rating.itemType === 'podcast' && rating.podcastDetails) {
+      setSelectedItem({
+        id: parseInt(rating.itemId),
+        title: rating.podcastDetails.title,
+        subtitle: rating.podcastDetails.subtitle,
+        year: rating.podcastDetails.year,
+        rating: 0,
+        reviews: 0,
+        image: rating.podcastDetails.image,
+      });
+      setSelectedItemType('podcast');
+      setModalOpen(true);
     }
   };
 
-  const handleDeleteRating = async (ratingId: string, e: React.MouseEvent) => {
+  const handleDeleteRating = (ratingId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setOpenMenuId(null);
     const rating = ratings.find(r => r.id === ratingId);
-    const title =
-      rating?.movieDetails?.title ||
-      rating?.musicDetails?.title ||
-      rating?.tvDetails?.title ||
-      rating?.bookDetails?.title ||
-      'this item';
+    const title = rating ? getRatingTitle(rating) : 'this item';
     setDeleteConfirm({ show: true, ratingId, title });
   };
 
   const confirmDelete = async () => {
     if (!deleteConfirm.ratingId) return;
     try {
-      const response = await fetch(`/api/ratings/${deleteConfirm.ratingId}`, { method: 'DELETE' });
-      if (response.ok) {
-        setRatings(ratings.filter(r => r.id !== deleteConfirm.ratingId));
-        showToast('Rating deleted successfully!', 'success');
+      const res = await fetch(`/api/ratings/${deleteConfirm.ratingId}`, { method: 'DELETE' });
+      if (res.ok) {
+        setRatings(prev => prev.filter(r => r.id !== deleteConfirm.ratingId));
+        setAllRawRatings(prev => prev.filter(r => r.id !== deleteConfirm.ratingId));
+        showToast('Rating deleted.', 'success');
       } else {
-        showToast('Failed to delete rating. Please try again.', 'error');
+        showToast('Failed to delete. Please try again.', 'error');
       }
     } catch {
-      showToast('Failed to delete rating. Please try again.', 'error');
+      showToast('Failed to delete. Please try again.', 'error');
     } finally {
       setDeleteConfirm({ show: false, ratingId: null, title: '' });
     }
@@ -305,53 +467,48 @@ export default function MyRatingsPage() {
 
   const handleRatingUpdate = () => {
     setModalOpen(false);
+    fetchAllRaw();
     fetchRatings();
   };
 
-  const tvKindLabel = (itemType: string) => {
-    if (itemType === 'tv-show') return 'Show';
-    if (itemType === 'tv-season') return 'Season';
-    if (itemType === 'tv-episode') return 'Episode';
-    return itemType;
-  };
-
-  const bookKindLabel = (itemType: string) => {
-    if (itemType === 'book') return 'Book';
-    if (itemType === 'book-author') return 'Author';
-    if (itemType === 'book-series') return 'Series';
-    return itemType;
-  };
-
-  const canEdit = (rating: EnrichedRating) =>
-    (rating.itemType === 'movie' && !!rating.movieDetails) ||
-    (rating.itemType === 'music' && !!rating.musicDetails) ||
-    (TV_TYPES.includes(rating.itemType) && !!rating.tvDetails) ||
-    (BOOK_TYPES.includes(rating.itemType) && !!rating.bookDetails);
-
+  // ── Loading state ─────────────────────────────────────────────────────────────
   if (status === 'loading' || loading) {
     return (
       <div className={`min-h-screen bg-gradient-to-br ${theme.bg}`}>
         <Navbar activePage="my-ratings" />
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className={`inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${theme.spinnerColor}`} />
+          <div className={`animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${theme.spinnerColor}`} />
         </div>
       </div>
     );
   }
 
+  // ── Category pills (serve as both stats + filter controls) ────────────────────
+  const categoryPills = [
+    { key: 'all',        label: 'All',         icon: '⭐', count: stats.counts.all },
+    { key: 'movie',      label: 'Movies',      icon: '🎬', count: stats.counts.movie },
+    { key: 'music',      label: 'Music',       icon: '🎵', count: stats.counts.music },
+    { key: 'tv',         label: 'TV Shows',    icon: '📺', count: stats.counts.tv },
+    { key: 'book',       label: 'Books',       icon: '📚', count: stats.counts.book },
+    { key: 'video-game', label: 'Video Games', icon: '🎮', count: stats.counts['video-game'] },
+    { key: 'podcast',    label: 'Podcasts',    icon: '🎙️', count: stats.counts.podcast },
+  ].filter(p => p.key === 'all' || p.count > 0);
+
   return (
     <div className="min-h-screen relative">
-      {/* Animated background layers */}
+      {/* Animated background */}
       <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-green-900 to-slate-900" />
       <div className={`absolute inset-0 bg-gradient-to-br from-purple-900 via-pink-900 to-red-900 transition-opacity duration-700 ${activeTheme === 'movies' ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`absolute inset-0 bg-gradient-to-br from-blue-900 via-cyan-900 to-sky-900 transition-opacity duration-700 ${activeTheme === 'music' ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`absolute inset-0 bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900 transition-opacity duration-700 ${activeTheme === 'tv' ? 'opacity-100' : 'opacity-0'}`} />
       <div className={`absolute inset-0 bg-gradient-to-br from-orange-900 via-amber-900 to-yellow-900 transition-opacity duration-700 ${activeTheme === 'books' ? 'opacity-100' : 'opacity-0'}`} />
+      <div className={`absolute inset-0 bg-gradient-to-br from-violet-900 via-cyan-900 to-slate-900 transition-opacity duration-700 ${activeTheme === 'videogames' ? 'opacity-100' : 'opacity-0'}`} />
+      <div className={`absolute inset-0 bg-gradient-to-br from-rose-900 via-pink-900 to-slate-900 transition-opacity duration-700 ${activeTheme === 'podcasts' ? 'opacity-100' : 'opacity-0'}`} />
 
       <div className="relative z-10">
         <Navbar activePage="my-ratings" />
 
-        {/* Delete Confirmation Modal */}
+        {/* Delete confirmation modal */}
         {deleteConfirm.show && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
             <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-white/20 rounded-2xl max-w-md w-full p-8">
@@ -361,10 +518,10 @@ export default function MyRatingsPage() {
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-2">Delete Rating?</h3>
                 <p className="text-white/70">
-                  Are you sure you want to delete your rating for{' '}
+                  Remove your rating for{' '}
                   <span className="text-white font-semibold">{deleteConfirm.title}</span>?
                 </p>
-                <p className="text-white/50 text-sm mt-2">This action cannot be undone.</p>
+                <p className="text-white/40 text-sm mt-2">This cannot be undone.</p>
               </div>
               <div className="flex gap-3">
                 <button
@@ -386,304 +543,351 @@ export default function MyRatingsPage() {
 
         {/* Toast */}
         {toast.show && (
-          <div className="fixed top-6 right-6 z-[100] animate-slideIn">
-            <div className={`
-              flex items-center space-x-3 px-6 py-4 rounded-xl shadow-2xl backdrop-blur-lg border
-              ${toast.type === 'success'
+          <div className="fixed top-6 right-6 z-[100]">
+            <div className={`flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl backdrop-blur-lg border min-w-[280px] ${
+              toast.type === 'success'
                 ? 'bg-green-500/20 border-green-500/50 text-green-200'
                 : 'bg-red-500/20 border-red-500/50 text-red-200'
-              }
-              min-w-[300px] max-w-md
-            `}>
-              {toast.type === 'success' ? (
-                <CheckCircle className="w-6 h-6 flex-shrink-0" />
-              ) : (
-                <XCircle className="w-6 h-6 flex-shrink-0" />
-              )}
-              <p className="flex-1 font-medium">{toast.message}</p>
-              <button
-                onClick={() => setToast({ show: false, message: '', type: 'success' })}
-                className="text-white/60 hover:text-white transition flex-shrink-0"
-              >
-                <X className="w-5 h-5" />
+            }`}>
+              {toast.type === 'success'
+                ? <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                : <XCircle className="w-5 h-5 flex-shrink-0" />}
+              <p className="flex-1 text-sm font-medium">{toast.message}</p>
+              <button onClick={() => setToast({ show: false, message: '', type: 'success' })} className="text-white/50 hover:text-white transition">
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
 
-        <div className="max-w-7xl mx-auto px-6 pt-12 pb-8">
+        <div className="max-w-7xl mx-auto px-6 pt-12 pb-16">
+
+          {/* ── Stat header ──────────────────────────────────────────────────── */}
           <div className="mb-8">
-            <h1 className="text-5xl font-bold text-white mb-2">My Ratings</h1>
-            <p className="text-white/70 text-lg">
-              You've rated {ratings.length} {ratings.length === 1 ? 'item' : 'items'}
-            </p>
-            <p className="text-white/50 text-sm mt-1">
-              Showing ratings in your preferred {userScale}-star scale ({userPrecision === 'decimal' ? 'with decimals' : 'whole numbers'})
+            <h1 className="text-5xl font-bold text-white mb-1">My Ratings</h1>
+            <p className="text-white/40 text-sm">
+              {userScale}-star scale · {userPrecision === 'decimal' ? 'decimals on' : 'whole numbers'}
             </p>
           </div>
 
-          {/* Primary filter tabs */}
-          <div className="flex flex-wrap gap-3 mb-3">
-            {[
-              { key: 'all', label: 'All' },
-              { key: 'movie', label: 'Movies' },
-              { key: 'music', label: 'Music' },
-              { key: 'tv', label: 'TV Shows' },
-              { key: 'book', label: 'Books' },
-            ].map(({ key, label }) => (
+          {/* ── Unified filter block: category pills + optional sub-filter row ─── */}
+          <div className="bg-white/[0.04] border border-white/10 rounded-2xl mb-6">
+            {/* Category pills row — serve as both stats display and filter controls */}
+            <div className="flex flex-wrap gap-2 p-3">
+              {categoryPills.map(({ key, label, icon, count }) => (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all ${
+                    filter === key
+                      ? `${theme.activeBtnBg} border-transparent text-white shadow-lg scale-[1.02]`
+                      : 'bg-white/5 border-white/10 text-white/60 hover:bg-white/10 hover:text-white hover:border-white/20'
+                  }`}
+                >
+                  <span>{icon}</span>
+                  <span className="font-bold text-lg leading-none">{count}</span>
+                  <span className="text-sm opacity-80">{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Sub-filter row — only shown when a sub-filterable category is active */}
+            {filter === 'music' && (
+              <div className="border-t border-white/[0.06] px-3 py-2.5 flex gap-2">
+                {(['all', 'artist', 'album', 'song'] as const).map(sub => (
+                  <button
+                    key={sub}
+                    onClick={() => setMusicSubFilter(sub)}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition border ${
+                      musicSubFilter === sub
+                        ? 'bg-sky-500/25 text-sky-300 border-sky-500/50'
+                        : 'bg-white/5 text-white/50 border-transparent hover:bg-white/10 hover:text-white/70'
+                    }`}
+                  >
+                    {sub === 'all' ? 'All' : sub.charAt(0).toUpperCase() + sub.slice(1) + 's'}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filter === 'tv' && (
+              <div className="border-t border-white/[0.06] px-3 py-2.5 flex gap-2">
+                {([
+                  { key: 'all', label: 'All' },
+                  { key: 'tv-show', label: 'Shows' },
+                  { key: 'tv-season', label: 'Seasons' },
+                  { key: 'tv-episode', label: 'Episodes' },
+                ] as const).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setTvSubFilter(key)}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition border ${
+                      tvSubFilter === key
+                        ? 'bg-violet-500/25 text-violet-300 border-violet-500/50'
+                        : 'bg-white/5 text-white/50 border-transparent hover:bg-white/10 hover:text-white/70'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filter === 'book' && (
+              <div className="border-t border-white/[0.06] px-3 py-2.5 flex gap-2">
+                {([
+                  { key: 'all', label: 'All' },
+                  { key: 'book', label: 'Books' },
+                  { key: 'book-author', label: 'Authors' },
+                  { key: 'book-series', label: 'Series' },
+                ] as const).map(({ key, label }) => (
+                  <button
+                    key={key}
+                    onClick={() => setBookSubFilter(key)}
+                    className={`px-3 py-1.5 rounded-lg text-sm transition border ${
+                      bookSubFilter === key
+                        ? 'bg-orange-500/25 text-orange-300 border-orange-500/50'
+                        : 'bg-white/5 text-white/50 border-transparent hover:bg-white/10 hover:text-white/70'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── Controls: search + sort + view toggle ─────────────────────────── */}
+          <div className="flex items-center gap-3 mb-6">
+            {/* Search */}
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search your ratings..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-9 py-2.5 bg-white/[0.08] border border-white/10 rounded-xl text-white text-sm placeholder-white/30 focus:outline-none focus:border-white/25 focus:bg-white/10 transition"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/70 transition"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Sort */}
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as SortOption)}
+              className="px-3 py-2.5 bg-white/[0.08] border border-white/10 rounded-xl text-white text-sm focus:outline-none focus:border-white/25 transition cursor-pointer appearance-none pr-8 relative"
+              style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(255,255,255,0.4)'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center', backgroundSize: '1rem' }}
+            >
+              <option value="newest"  className="bg-slate-800">Newest First</option>
+              <option value="oldest"  className="bg-slate-800">Oldest First</option>
+              <option value="highest" className="bg-slate-800">Highest Rated</option>
+              <option value="lowest"  className="bg-slate-800">Lowest Rated</option>
+              <option value="az"      className="bg-slate-800">A → Z</option>
+              <option value="za"      className="bg-slate-800">Z → A</option>
+            </select>
+
+            {/* View toggle */}
+            <div className="flex items-center bg-white/[0.08] border border-white/10 rounded-xl overflow-hidden">
               <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`px-4 py-2 rounded-lg transition ${
-                  filter === key
-                    ? `${theme.activeBtnBg} text-white`
-                    : 'bg-white/10 text-white/70 hover:bg-white/20'
-                }`}
+                onClick={() => setViewMode('grid')}
+                title="Grid view"
+                className={`p-2.5 transition ${viewMode === 'grid' ? 'bg-white/20 text-white' : 'text-white/35 hover:text-white/70'}`}
               >
-                {label}
+                <LayoutGrid className="w-4 h-4" />
               </button>
-            ))}
+              <div className="w-px h-4 bg-white/10" />
+              <button
+                onClick={() => setViewMode('list')}
+                title="List view"
+                className={`p-2.5 transition ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/35 hover:text-white/70'}`}
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Result count */}
+            <p className="text-white/35 text-sm whitespace-nowrap ml-auto hidden sm:block">
+              {displayedRatings.length} {displayedRatings.length === 1 ? 'result' : 'results'}
+            </p>
           </div>
 
-          {/* Music sub-filter */}
-          {filter === 'music' && (
-            <div className="flex gap-2 mb-8 pl-1">
-              {(['all', 'artist', 'album', 'song'] as const).map((sub) => (
-                <button
-                  key={sub}
-                  onClick={() => setMusicSubFilter(sub)}
-                  className={`px-3 py-1.5 rounded-lg text-sm transition ${
-                    musicSubFilter === sub
-                      ? 'bg-sky-500/30 text-sky-300 border border-sky-500/50'
-                      : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/70 border border-transparent'
-                  }`}
-                >
-                  {sub === 'all' ? 'All' : sub.charAt(0).toUpperCase() + sub.slice(1) + 's'}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* TV sub-filter */}
-          {filter === 'tv' && (
-            <div className="flex gap-2 mb-8 pl-1">
-              {([
-                { key: 'all', label: 'All' },
-                { key: 'tv-show', label: 'Shows' },
-                { key: 'tv-season', label: 'Seasons' },
-                { key: 'tv-episode', label: 'Episodes' },
-              ] as const).map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setTvSubFilter(key)}
-                  className={`px-3 py-1.5 rounded-lg text-sm transition ${
-                    tvSubFilter === key
-                      ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
-                      : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/70 border border-transparent'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Books sub-filter */}
-          {filter === 'book' && (
-            <div className="flex gap-2 mb-8 pl-1">
-              {([
-                { key: 'all', label: 'All' },
-                { key: 'book', label: 'Books' },
-                { key: 'book-author', label: 'Authors' },
-                { key: 'book-series', label: 'Series' },
-              ] as const).map(({ key, label }) => (
-                <button
-                  key={key}
-                  onClick={() => setBookSubFilter(key)}
-                  className={`px-3 py-1.5 rounded-lg text-sm transition ${
-                    bookSubFilter === key
-                      ? 'bg-orange-500/30 text-orange-300 border border-orange-500/50'
-                      : 'bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/70 border border-transparent'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* No sub-filter spacer */}
-          {filter !== 'music' && filter !== 'tv' && filter !== 'book' && (
-            <div className="mb-8" />
-          )}
-
+          {/* ── Content ───────────────────────────────────────────────────────── */}
           {displayedRatings.length === 0 ? (
-            <div className="text-center py-16">
-              <Star className="w-16 h-16 text-white/30 mx-auto mb-4" />
-              <p className="text-white/60 text-lg">
-                {ratings.length === 0
-                  ? "You haven't rated anything yet. Start exploring!"
+            <div className="text-center py-20">
+              <Star className="w-14 h-14 text-white/20 mx-auto mb-4" />
+              <p className="text-white/50 text-lg mb-1">
+                {searchQuery
+                  ? `No results for "${searchQuery}"`
+                  : ratings.length === 0
+                  ? "You haven't rated anything yet."
                   : `No ${filter === 'book' ? 'book' : filter === 'tv' ? 'TV' : filter} ratings yet.`}
               </p>
-              <a
-                href={filter === 'book' ? '/books' : filter === 'tv' ? '/tv' : '/movies'}
-                className={`inline-block mt-4 px-6 py-3 ${theme.activeBtnBg} text-white rounded-xl hover:shadow-lg transition`}
-              >
-                {filter === 'book' ? 'Browse Books' : filter === 'tv' ? 'Browse TV Shows' : 'Browse Movies'}
-              </a>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {displayedRatings.map((rating) => (
-                <div
-                  key={rating.id}
-                  className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-2xl overflow-hidden hover:bg-white/10 transition relative"
+              {!searchQuery && (
+                <Link
+                  href={filter === 'book' ? '/books' : filter === 'tv' ? '/tv' : filter === 'music' ? '/music' : '/movies'}
+                  className={`inline-block mt-4 px-6 py-2.5 ${theme.activeBtnBg} text-white rounded-xl text-sm font-semibold hover:shadow-lg transition`}
                 >
-                  <div className="absolute top-4 right-4 z-10">
-                    <button
-                      onClick={(e) => toggleMenu(rating.id, e)}
-                      className="menu-button p-2 bg-black/50 backdrop-blur-sm rounded-full hover:bg-black/70 transition"
-                    >
-                      <MoreVertical className="w-5 h-5 text-white" />
-                    </button>
+                  {filter === 'book' ? 'Browse Books' : filter === 'tv' ? 'Browse TV Shows' : filter === 'music' ? 'Browse Music' : 'Browse Movies'}
+                </Link>
+              )}
+            </div>
+          ) : viewMode === 'grid' ? (
 
-                    {openMenuId === rating.id && (
-                      <div className="menu-dropdown absolute top-12 right-0 bg-white/10 backdrop-blur-lg border border-white/20 rounded-xl overflow-hidden shadow-lg min-w-[150px]">
-                        {canEdit(rating) && (
-                          <button
-                            onClick={(e) => handleEditRating(rating, e)}
-                            className="w-full px-4 py-3 text-left text-white hover:bg-white/10 transition flex items-center space-x-2"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                            <span>Edit Rating</span>
-                          </button>
-                        )}
-                        <button
-                          onClick={(e) => handleDeleteRating(rating.id, e)}
-                          className="w-full px-4 py-3 text-left text-red-400 hover:bg-red-500/10 transition flex items-center space-x-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          <span>Delete</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+            /* ── Grid view ───────────────────────────────────────────────────── */
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {displayedRatings.map(rating => {
+                const title    = getRatingTitle(rating);
+                const subtitle = getRatingSubtitle(rating);
+                const image    = getRatingImage(rating);
+                const typeLabel = getTypeLabel(rating);
+                const isBookCover = rating.itemType === 'movie' || rating.itemType === 'book';
 
-                  {/* Card image */}
-                  {rating.itemType === 'movie' && rating.movieDetails ? (
-                    <div className={`h-64 bg-gradient-to-br ${theme.cardBg} flex items-center justify-center overflow-hidden transition-colors duration-700`}>
-                      {typeof rating.movieDetails.image === 'string' && rating.movieDetails.image.startsWith('http') ? (
-                        <img src={rating.movieDetails.image} alt={rating.movieDetails.title} className="pt-4 max-h-full max-w-full object-contain" />
-                      ) : (
-                        <span className="text-8xl">{rating.movieDetails.image}</span>
-                      )}
-                    </div>
-                  ) : rating.itemType === 'music' && rating.musicDetails ? (
-                    <div className="h-64 bg-gradient-to-br from-sky-600 to-cyan-600 flex items-center justify-center overflow-hidden relative">
-                      {rating.musicDetails.image.startsWith('http') ? (
-                        <img src={rating.musicDetails.image} alt={rating.musicDetails.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-white font-black text-7xl tracking-tighter select-none drop-shadow-lg">
-                          {rating.musicDetails.title.split(/\s+/).map(w => w[0] ?? '').join('').toUpperCase().slice(0, 2)}
-                        </span>
-                      )}
-                    </div>
-                  ) : TV_TYPES.includes(rating.itemType) && rating.tvDetails ? (
-                    <div className="h-64 bg-gradient-to-br from-violet-600 to-purple-600 flex items-center justify-center overflow-hidden">
-                      {rating.tvDetails.image.startsWith('http') ? (
-                        <img src={rating.tvDetails.image} alt={rating.tvDetails.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-8xl">📺</span>
-                      )}
-                    </div>
-                  ) : BOOK_TYPES.includes(rating.itemType) && rating.bookDetails ? (
-                    <div className="h-64 bg-gradient-to-br from-orange-700 to-amber-700 flex items-center justify-center overflow-hidden">
-                      {rating.bookDetails.image.startsWith('http') ? (
+                return (
+                  <div
+                    key={rating.id}
+                    onClick={e => handleEditRating(rating, e)}
+                    className={`group bg-white/5 border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-2xl overflow-hidden hover:bg-white/[0.08] hover:border-white/20 transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
+                  >
+                    {/* Image */}
+                    <div className={`h-48 bg-gradient-to-br ${theme.cardBg} flex items-center justify-center overflow-hidden relative`}>
+                      {image.startsWith('http') ? (
                         <img
-                          src={rating.bookDetails.image}
-                          alt={rating.bookDetails.title}
-                          className={
-                            rating.itemType === 'book'
-                              ? 'pt-4 max-h-full max-w-full object-contain'
-                              : 'w-full h-full object-cover'
-                          }
+                          src={image}
+                          alt={title}
+                          className={isBookCover ? 'pt-3 max-h-full max-w-full object-contain' : 'w-full h-full object-cover'}
                         />
-                      ) : rating.itemType === 'book-author' ? (
-                        <span className="text-white font-black text-7xl tracking-tighter select-none drop-shadow-lg">
-                          {rating.bookDetails.title.split(/\s+/).map(w => w[0] ?? '').join('').toUpperCase().slice(0, 2)}
-                        </span>
-                      ) : rating.itemType === 'book-series' ? (
-                        <span className="text-8xl">📚</span>
                       ) : (
-                        <span className="text-8xl">📚</span>
+                        <span className="text-7xl">{image}</span>
                       )}
-                    </div>
-                  ) : (
-                    <div className="h-64 bg-gradient-to-br from-slate-600 to-slate-700 flex items-center justify-center text-8xl">
-                      ⭐
-                    </div>
-                  )}
 
-                  {/* Card body */}
-                  <div className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`text-sm ${theme.accentText} capitalize`}>
-                        {TV_TYPES.includes(rating.itemType)
-                          ? tvKindLabel(rating.itemType)
-                          : BOOK_TYPES.includes(rating.itemType)
-                          ? bookKindLabel(rating.itemType)
-                          : rating.itemType === 'music' && rating.musicDetails?.kind
-                          ? rating.musicDetails.kind
-                          : rating.itemType}
-                      </span>
-                      <div className="flex items-center space-x-1">
-                        <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
-                        <span className="text-white font-semibold">
+                      {/* Rating badge on image */}
+                      <div className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/60 backdrop-blur-sm rounded-lg px-2.5 py-1.5">
+                        <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                        <span className="text-white font-bold text-sm leading-none">
                           {formatRating(rating.rating, rating.ratingScale)}
                         </span>
-                        <span className="text-white/50 text-sm">/ {userScale}</span>
+                        <span className="text-white/45 text-xs">/ {userScale}</span>
+                      </div>
+
+                      {/* Hover action overlay */}
+                      <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                        <button
+                          onClick={e => handleDeleteRating(rating.id, e)}
+                          className="flex items-center gap-1.5 px-4 py-2 bg-red-500/30 hover:bg-red-500/50 backdrop-blur-sm rounded-xl text-red-300 text-sm font-medium transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete
+                        </button>
                       </div>
                     </div>
 
-                    <h3 className="text-xl font-semibold text-white mb-2">
-                      {rating.movieDetails?.title ||
-                        rating.musicDetails?.title ||
-                        rating.tvDetails?.title ||
-                        rating.bookDetails?.title ||
-                        `Item ID: ${rating.itemId}`}
-                    </h3>
-
-                    {/* Subtitle row */}
-                    {(rating.movieDetails?.year ||
-                      rating.musicDetails?.subtitle ||
-                      rating.musicDetails?.year ||
-                      rating.tvDetails?.subtitle ||
-                      rating.bookDetails?.subtitle ||
-                      rating.bookDetails?.year) && (
-                      <p className="text-white/60 text-sm mb-3">
-                        {rating.tvDetails?.subtitle
-                          ? rating.tvDetails.subtitle
-                          : rating.bookDetails?.subtitle
-                          ? `${rating.bookDetails.subtitle}${rating.bookDetails.year ? ` • ${rating.bookDetails.year}` : ''}`
-                          : rating.musicDetails?.subtitle
-                          ? `${rating.musicDetails.subtitle}${rating.musicDetails.year ? ` • ${rating.musicDetails.year}` : ''}`
-                          : rating.movieDetails?.year}
+                    {/* Card body */}
+                    <div className="p-5">
+                      <p className={`text-xs ${theme.accentText} uppercase tracking-widest font-semibold mb-1`}>
+                        {typeLabel}
                       </p>
-                    )}
-
-                    {rating.review && (
-                      <p className="text-white/70 text-sm mb-4 line-clamp-3">
-                        "{rating.review}"
-                      </p>
-                    )}
-
-                    <div className="flex items-center text-white/50 text-sm">
-                      <Calendar className="w-4 h-4 mr-1" />
-                      {new Date(rating.createdAt).toLocaleDateString()}
+                      {getDetailHref(rating) ? (
+                        <Link href={getDetailHref(rating)!} className="hover:underline decoration-white/40" onClick={e => e.stopPropagation()}>
+                          <h3 className="text-white font-semibold text-base line-clamp-1 mb-0.5">{title}</h3>
+                        </Link>
+                      ) : (
+                        <h3 className="text-white font-semibold text-base line-clamp-1 mb-0.5">{title}</h3>
+                      )}
+                      {subtitle && (
+                        <p className="text-white/45 text-sm line-clamp-1 mb-2">{subtitle}</p>
+                      )}
+                      {rating.review && (
+                        <p className="text-white/55 text-sm line-clamp-2 italic mb-3">
+                          &quot;{rating.review}&quot;
+                        </p>
+                      )}
+                      <div className="flex items-center text-white/30 text-xs">
+                        <Calendar className="w-3 h-3 mr-1" />
+                        {new Date(rating.createdAt).toLocaleDateString()}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
+            </div>
+
+          ) : (
+
+            /* ── List view ───────────────────────────────────────────────────── */
+            <div className="flex flex-col gap-2">
+              {displayedRatings.map(rating => {
+                const title    = getRatingTitle(rating);
+                const subtitle = getRatingSubtitle(rating);
+                const image    = getRatingImage(rating);
+                const typeLabel = getTypeLabel(rating);
+
+                return (
+                  <div
+                    key={rating.id}
+                    onClick={e => handleEditRating(rating, e)}
+                    className={`group flex items-center gap-4 px-4 py-3 bg-white/5 border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-xl hover:bg-white/[0.08] hover:border-white/20 transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
+                  >
+                    {/* Thumbnail */}
+                    <div className={`w-10 h-14 rounded-lg flex-shrink-0 overflow-hidden bg-gradient-to-br ${theme.cardBg} flex items-center justify-center`}>
+                      {image.startsWith('http') ? (
+                        <img src={image} alt={title} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-lg">{image}</span>
+                      )}
+                    </div>
+
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-xs ${theme.accentText} uppercase tracking-widest font-semibold leading-none mb-1`}>
+                        {typeLabel}
+                      </p>
+                      {getDetailHref(rating) ? (
+                        <Link href={getDetailHref(rating)!} className="hover:underline decoration-white/40" onClick={e => e.stopPropagation()}>
+                          <h3 className="text-white font-semibold text-sm truncate leading-tight">{title}</h3>
+                        </Link>
+                      ) : (
+                        <h3 className="text-white font-semibold text-sm truncate leading-tight">{title}</h3>
+                      )}
+                      {subtitle && (
+                        <p className="text-white/40 text-xs truncate">{subtitle}</p>
+                      )}
+                    </div>
+
+                    {/* Rating */}
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                      <span className="text-white font-bold text-sm">
+                        {formatRating(rating.rating, rating.ratingScale)}
+                      </span>
+                      <span className="text-white/35 text-xs">/ {userScale}</span>
+                    </div>
+
+                    {/* Date */}
+                    <div className="text-white/30 text-xs flex-shrink-0 w-20 text-right hidden md:block">
+                      {new Date(rating.createdAt).toLocaleDateString()}
+                    </div>
+
+                    {/* Actions (reveal on hover) */}
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0">
+                      <button
+                        onClick={e => handleDeleteRating(rating.id, e)}
+                        title="Delete rating"
+                        className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -691,10 +895,7 @@ export default function MyRatingsPage() {
         {selectedItem && (
           <RatingModal
             isOpen={modalOpen}
-            onClose={() => {
-              setModalOpen(false);
-              setSelectedItem(null);
-            }}
+            onClose={() => { setModalOpen(false); setSelectedItem(null); }}
             item={selectedItem}
             itemType={selectedItemType}
             onSubmit={handleRatingUpdate}

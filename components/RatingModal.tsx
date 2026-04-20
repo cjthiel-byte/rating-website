@@ -31,13 +31,20 @@ interface ToastState {
   type: 'success' | 'error';
 }
 
+interface ExistingRating {
+  id: string;
+  rating: number;
+  review?: string;
+  ratingScale?: string;
+}
+
 export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit }: RatingModalProps) {
   const { data: session } = useSession();
   const [userRating, setUserRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [review, setReview] = useState('');
   const [loading, setLoading] = useState(false);
-  const [existingRating, setExistingRating] = useState<any>(null);
+  const [existingRating, setExistingRating] = useState<ExistingRating | null>(null);
   const [toast, setToast] = useState<ToastState>({ show: false, message: '', type: 'success' });
 
   // Audio preview
