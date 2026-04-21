@@ -15,9 +15,16 @@ export async function GET(request: NextRequest) {
   const url = `https://www.googleapis.com/books/v1${path}${sep}key=${apiKey}`;
 
   try {
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      console.error(`[Google Books proxy] upstream ${res.status} for ${path}`);
+      return NextResponse.json({ error: `Upstream ${res.status}` }, { status: res.status });
+    }
     const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
+    return NextResponse.json(data);
   } catch (error) {
     console.error('Google Books proxy error:', error);
     return NextResponse.json({ error: 'Failed to fetch from Google Books' }, { status: 502 });

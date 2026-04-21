@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(ratings)
   } catch (error) {
-    console.log(error, 'GET_USER_RATINGS_ERROR')
+    console.error('GET_USER_RATINGS_ERROR', error)
     return new NextResponse("Internal Error", { status: 500 })
   }
 }

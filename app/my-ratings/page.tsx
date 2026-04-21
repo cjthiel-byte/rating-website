@@ -72,70 +72,11 @@ export default function MyRatingsPage() {
     show: false, message: '', type: 'success',
   });
 
-  // ── Theme config ─────────────────────────────────────────────────────────────
-  const themeConfig = {
-    movies: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    music: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    tv: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    books: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    videogames: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    podcasts: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
-    default: {
-      bg: '',
-      activeBtnBg: 'bg-amber-500',
-      accentText: 'text-amber-400',
-      spinnerColor: 'border-amber-400',
-      cardBg: 'from-amber-600 to-amber-500',
-    },
+  const theme = {
+    activeBtnBg: 'bg-amber-500',
+    accentText: 'text-amber-400',
+    spinnerColor: 'border-amber-400',
   } as const;
-
-  const activeTheme = useMemo<keyof typeof themeConfig>(() => {
-    if (filter === 'movie') return 'movies';
-    if (filter === 'music') return 'music';
-    if (filter === 'tv') return 'tv';
-    if (filter === 'book') return 'books';
-    if (filter === 'video-game') return 'videogames';
-    if (filter === 'podcast') return 'podcasts';
-    return 'default';
-  }, [filter]);
-
-  const theme = themeConfig[activeTheme];
 
   const userScale = session?.user?.ratingScale || '5';
   const userPrecision = session?.user?.ratingPrecision || 'whole';
@@ -322,8 +263,25 @@ export default function MyRatingsPage() {
     } catch {}
   };
 
+  const enrichRating = async (rating: UserRating): Promise<EnrichedRating> => {
+    if (rating.itemType === 'movie')
+      return { ...rating, movieDetails: await fetchMovieById(rating.itemId, userScale, userPrecision) };
+    if (rating.itemType === 'music')
+      return { ...rating, musicDetails: await fetchMusicById(rating.itemId) };
+    if (TV_TYPES.includes(rating.itemType))
+      return { ...rating, tvDetails: await fetchTVRatingDetails(rating.itemId, rating.itemType) };
+    if (BOOK_TYPES.includes(rating.itemType))
+      return { ...rating, bookDetails: await fetchBookRatingDetails(rating.itemId, rating.itemType) };
+    if (rating.itemType === 'video-game')
+      return { ...rating, gameDetails: await fetchGameById(rating.itemId) };
+    if (rating.itemType === 'podcast')
+      return { ...rating, podcastDetails: await fetchPodcastById(rating.itemId) };
+    return rating;
+  };
+
   const fetchRatings = async () => {
     setLoading(true);
+    setRatings([]);
     try {
       const url =
         filter === 'all' || filter === 'tv' || filter === 'book'
@@ -337,25 +295,16 @@ export default function MyRatingsPage() {
       if (filter === 'tv') data = data.filter(r => TV_TYPES.includes(r.itemType));
       else if (filter === 'book') data = data.filter(r => BOOK_TYPES.includes(r.itemType));
 
-      const enriched = await Promise.all(
-        data.map(async (rating) => {
-          if (rating.itemType === 'movie')
-            return { ...rating, movieDetails: await fetchMovieById(rating.itemId, userScale, userPrecision) };
-          if (rating.itemType === 'music')
-            return { ...rating, musicDetails: await fetchMusicById(rating.itemId) };
-          if (TV_TYPES.includes(rating.itemType))
-            return { ...rating, tvDetails: await fetchTVRatingDetails(rating.itemId, rating.itemType) };
-          if (BOOK_TYPES.includes(rating.itemType))
-            return { ...rating, bookDetails: await fetchBookRatingDetails(rating.itemId, rating.itemType) };
-          if (rating.itemType === 'video-game')
-            return { ...rating, gameDetails: await fetchGameById(rating.itemId) };
-          if (rating.itemType === 'podcast')
-            return { ...rating, podcastDetails: await fetchPodcastById(rating.itemId) };
-          return rating;
-        })
-      );
+      // Process in batches so the first results appear immediately
+      const BATCH_SIZE = 6;
+      const accumulated: EnrichedRating[] = [];
 
-      setRatings(enriched);
+      for (let i = 0; i < data.length; i += BATCH_SIZE) {
+        const batch = await Promise.all(data.slice(i, i + BATCH_SIZE).map(enrichRating));
+        accumulated.push(...batch);
+        setRatings([...accumulated]);
+        if (i === 0) setLoading(false); // show first batch, load the rest in background
+      }
     } catch (error) {
       console.error('Error fetching ratings:', error);
     } finally {

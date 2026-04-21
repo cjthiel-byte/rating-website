@@ -40,7 +40,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.log(error, 'DELETE_RATING_ERROR')
+    console.error('DELETE_RATING_ERROR', error)
     return new NextResponse("Internal Error", { status: 500 })
   }
 }

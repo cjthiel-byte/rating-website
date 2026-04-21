@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ image: updatedUser.image })
   } catch (error) {
-    console.log(error, 'UPLOAD_AVATAR_ERROR')
+    console.error('UPLOAD_AVATAR_ERROR', error)
     return new NextResponse("Internal Error", { status: 500 })
   }
 }

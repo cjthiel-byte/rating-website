@@ -73,7 +73,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(savedRating)
   } catch (error) {
-    console.log(error, 'RATING_ERROR')
+    console.error('RATING_ERROR', error)
     return new NextResponse("Internal Error", { status: 500 })
   }
 }
@@ -107,7 +107,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(rating)
   } catch (error) {
-    console.log(error, 'GET_RATING_ERROR')
+    console.error('GET_RATING_ERROR', error)
     return new NextResponse("Internal Error", { status: 500 })
   }
 }

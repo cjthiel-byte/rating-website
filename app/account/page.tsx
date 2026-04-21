@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { User, Mail, Lock, Camera, Save, Eye, EyeOff, Star, Settings } from 'lucide-react';
+import { User, Mail, Lock, Save, Eye, EyeOff, Star, Settings } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Navbar from '../../components/Navbar';
@@ -26,27 +26,20 @@ export default function AccountPage() {
     const [showPasswords, setShowPasswords] = useState(false);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
     useEffect(() => {
         if (status === 'unauthenticated') {
             router.push('/auth');
         } else if (session?.user) {
-            console.log('Session data:', session.user);
-
             setFormData(prev => ({
                 ...prev,
                 name: session.user.name || '',
                 email: session.user.email || '',
             }));
-            setAvatarPreview(session.user.image || null);
-
-            const newRatingSettings = {
+            setRatingSettings({
                 scale: session.user.ratingScale || '5',
                 precision: session.user.ratingPrecision || 'whole',
-            };
-            console.log('Loading rating settings:', newRatingSettings);
-            setRatingSettings(newRatingSettings);
+            });
         }
     }, [status, session, session?.user?.ratingScale, session?.user?.ratingPrecision, router]);
 
@@ -55,59 +48,6 @@ export default function AccountPage() {
             ...formData,
             [e.target.name]: e.target.value,
         });
-    };
-
-    const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
-        if (!allowedTypes.includes(file.type.toLowerCase())) {
-            setMessage({ type: 'error', text: 'Invalid file type. Only JPEG and PNG are allowed.' });
-            e.target.value = '';
-            return;
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            setMessage({ type: 'error', text: 'Image must be less than 5MB' });
-            e.target.value = '';
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setAvatarPreview(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-
-        setLoading(true);
-        const formData = new FormData();
-        formData.append('file', file);
-
-        try {
-            const response = await fetch('/api/user/upload-avatar', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setAvatarPreview(data.image);
-                await update();
-                setMessage({ type: 'success', text: 'Profile picture updated!' });
-            } else {
-                const error = await response.text();
-                setMessage({ type: 'error', text: error || 'Failed to upload image' });
-                setAvatarPreview(session?.user?.image || null);
-            }
-        } catch (error) {
-            console.error('Avatar upload failed', error);
-            setMessage({ type: 'error', text: 'Failed to upload image' });
-            setAvatarPreview(session?.user?.image || null);
-        } finally {
-            setLoading(false);
-            e.target.value = '';
-        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -132,8 +72,6 @@ export default function AccountPage() {
         setLoading(true);
 
         try {
-            console.log('Sending update with rating settings:', ratingSettings);
-
             const response = await fetch('/api/user/update', {
                 method: 'POST',
                 headers: {
@@ -151,8 +89,6 @@ export default function AccountPage() {
 
             if (response.ok) {
                 const updatedData = await response.json();
-                console.log('Updated data from API:', updatedData);
-
                 await update();
 
                 setRatingSettings({
@@ -208,35 +144,9 @@ export default function AccountPage() {
 
                 <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-8">
                     <div className="flex flex-col items-center mb-8 pb-8 border-b border-white/20">
-                        <div className="relative">
-                            {avatarPreview ? (
-                                <img
-                                    src={avatarPreview}
-                                    alt="Profile"
-                                    className="w-32 h-32 rounded-full object-cover border-4 border-amber-400"
-                                />
-                            ) : (
-                                <div className="w-32 h-32 bg-gradient-to-br from-amber-500 to-amber-400 rounded-full flex items-center justify-center">
-                                    <User className="w-16 h-16 text-white" />
-                                </div>
-                            )}
-                            {/* <label
-                                htmlFor="avatar-upload"
-                                className="absolute bottom-0 right-0 bg-amber-500 hover:bg-amber-400 text-white p-3 rounded-full cursor-pointer transition shadow-lg"
-                            >
-                                <Camera className="w-5 h-5" />
-                                <input
-                                    id="avatar-upload"
-                                    type="file"
-                                    accept="image/jpeg,image/jpg,image/png"
-                                    onChange={handleAvatarChange}
-                                    className="hidden"
-                                />
-                            </label> */}
+                        <div className="w-32 h-32 bg-gradient-to-br from-amber-500 to-amber-400 rounded-full flex items-center justify-center">
+                            <User className="w-16 h-16 text-white" />
                         </div>
-                        {/* <p className="text-white/60 text-sm mt-4">
-                            Click the camera icon to change your profile picture
-                        </p> */}
                     </div>
 
                     {message && (
@@ -248,7 +158,7 @@ export default function AccountPage() {
                         </div>
                     )}
 
-                    <div className="space-y-6">
+                    <form onSubmit={handleSubmit} className="space-y-6">
                         <div>
                             <label className="block text-white/80 text-sm font-medium mb-2">
                                 Name / Username
@@ -455,7 +365,7 @@ export default function AccountPage() {
                         </div>
 
                         <button
-                            onClick={handleSubmit}
+                            type="submit"
                             disabled={loading}
                             className={`w-full py-3 rounded-xl font-semibold transition flex items-center justify-center space-x-2 ${loading
                                 ? 'bg-white/10 text-white/40 cursor-not-allowed'
@@ -474,7 +384,7 @@ export default function AccountPage() {
                                 </>
                             )}
                         </button>
-                    </div>
+                    </form>
                 </div>
             </div>
         </div>

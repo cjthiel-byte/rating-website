@@ -57,6 +57,7 @@ export default function BooksPage() {
 
   const loadDefault = useCallback(async (mode: ViewMode) => {
     setLoading(true);
+    // Check key presence only — no wasted quota ping
     const online = await checkApiStatus();
     setApiOnline(online);
     if (!online) { setLoading(false); return; }
@@ -64,20 +65,26 @@ export default function BooksPage() {
       const data = mode === "popular"
         ? await fetchPopularBooks()
         : await fetchNewReleases();
+      // If the fetch succeeded but returned nothing due to an upstream error, treat as offline
+      if (data.length === 0 && items.length === 0) {
+        // Silently show empty rather than flagging offline — could just be no results
+      }
       setItems(data);
+      setApiOnline(true);
     } catch (err) {
       console.error("Error loading books:", err);
+      setApiOnline(false);
     } finally {
       setLoading(false);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleRetry = async () => {
     setRetrying(true);
-    const online = await checkApiStatus();
-    setApiOnline(online);
+    setApiOnline(null);
+    await loadDefault(viewMode);
     setRetrying(false);
-    if (online) loadDefault(viewMode);
   };
 
   // ── User ratings ──────────────────────────────────────────────────────────
@@ -134,6 +141,7 @@ export default function BooksPage() {
         setItems(results);
       } catch (err) {
         console.error("Error searching books:", err);
+        setApiOnline(false);
       } finally {
         setLoading(false);
       }

@@ -5,15 +5,17 @@ import { Star, Search, ArrowRight, Award } from 'lucide-react';
 import Link from 'next/link';
 import Navbar from '../components/Navbar';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 
 export default function RatingHomePage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/movies?search=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -58,7 +60,7 @@ export default function RatingHomePage() {
               <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-white/30 w-5 h-5" />
               <input
                 type="text"
-                placeholder="Search movies, books, games, music..."
+                placeholder="Search movies, TV, music, books, games..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-14 pr-36 py-4 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white placeholder-white/30 text-base focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/30 transition"
@@ -95,66 +97,44 @@ export default function RatingHomePage() {
       {/* CTA */}
       <div className="max-w-7xl mx-auto px-6 py-16">
         <div className="relative bg-white/[0.03] border border-white/[0.08] rounded-2xl p-12 text-center overflow-hidden">
-          {/* Subtle amber glow */}
           <div className="absolute inset-0 bg-gradient-to-br from-amber-500/[0.04] to-transparent pointer-events-none rounded-2xl" />
           <div className="relative">
             <Award className="w-12 h-12 text-amber-400 mx-auto mb-5 opacity-90" />
-            <h2 className="text-3xl font-bold text-white mb-3">Start Rating Today</h2>
-            <p className="text-white/50 text-base mb-8 max-w-md mx-auto">
-              Build your personal collection of ratings and reviews. Your opinion, your library.
-            </p>
-            <Link
-              href="/auth"
-              className="inline-flex items-center gap-2 px-7 py-3.5 bg-amber-500 hover:bg-amber-400 text-white font-semibold rounded-xl transition shadow-lg shadow-amber-500/20"
-            >
-              Create Free Account
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            {session ? (
+              <>
+                <h2 className="text-3xl font-bold text-white mb-3">
+                  Welcome back{session.user?.name ? `, ${session.user.name}` : ''}
+                </h2>
+                <p className="text-white/50 text-base mb-8 max-w-md mx-auto">
+                  Pick up where you left off — your ratings are waiting.
+                </p>
+                <Link
+                  href="/my-ratings"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-amber-500 hover:bg-amber-400 text-white font-semibold rounded-xl transition shadow-lg shadow-amber-500/20"
+                >
+                  View My Ratings
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 className="text-3xl font-bold text-white mb-3">Start Rating Today</h2>
+                <p className="text-white/50 text-base mb-8 max-w-md mx-auto">
+                  Build your personal collection of ratings and reviews. Your opinion, your library.
+                </p>
+                <Link
+                  href="/auth"
+                  className="inline-flex items-center gap-2 px-7 py-3.5 bg-amber-500 hover:bg-amber-400 text-white font-semibold rounded-xl transition shadow-lg shadow-amber-500/20"
+                >
+                  Create Free Account
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-white/[0.06] mt-8">
-        <div className="max-w-7xl mx-auto px-6 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <h4 className="text-white/70 font-semibold mb-4 text-sm uppercase tracking-wide">Company</h4>
-              <div className="space-y-2">
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">About Us</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Careers</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Press</a>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-white/70 font-semibold mb-4 text-sm uppercase tracking-wide">Resources</h4>
-              <div className="space-y-2">
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Blog</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Help Center</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Guidelines</a>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-white/70 font-semibold mb-4 text-sm uppercase tracking-wide">Legal</h4>
-              <div className="space-y-2">
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Terms</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Privacy</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Cookies</a>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-white/70 font-semibold mb-4 text-sm uppercase tracking-wide">Connect</h4>
-              <div className="space-y-2">
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Twitter</a>
-                <a href="#" className="block text-white/40 text-sm hover:text-white/70 transition">Instagram</a>
-              </div>
-            </div>
-          </div>
-          <div className="border-t border-white/[0.06] pt-8 text-center">
-            <p className="text-white/30 text-sm">© 2025 RateIt. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

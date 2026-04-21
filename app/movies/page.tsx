@@ -244,8 +244,7 @@ export default function MoviesPage() {
             }
             : null
         }
-        onSubmit={(rating) => {
-          console.log(`User rated movie ${rating} stars!`);
+        onSubmit={() => {
           fetchUserRatings();
         }}
       />
