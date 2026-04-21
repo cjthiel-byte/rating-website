@@ -9,70 +9,24 @@ interface NavbarProps {
   activePage?: string;
 }
 
+const amberAccent = {
+  logoBg: "bg-amber-500",
+  underline: "border-amber-400",
+  avatarBorder: "border-amber-400",
+  avatarBg: "bg-amber-500",
+  loginBorder: "border-amber-400/50 hover:border-amber-300",
+  signUpBg: "bg-amber-500 hover:bg-amber-400",
+  signUpShadow: "hover:shadow-amber-500/40",
+};
+
 const pageAccent: Record<string, { logoBg: string; underline: string; avatarBorder: string; avatarBg: string; loginBorder: string; signUpBg: string; signUpShadow: string }> = {
-  movies: {
-    logoBg: "bg-pink-600",
-    underline: "border-pink-500",
-    avatarBorder: "border-pink-500",
-    avatarBg: "bg-pink-600",
-    loginBorder: "border-pink-500/60 hover:border-pink-400",
-    signUpBg: "bg-pink-600 hover:bg-pink-500",
-    signUpShadow: "hover:shadow-pink-500/50",
-  },
-  music: {
-    logoBg: "bg-sky-500",
-    underline: "border-sky-400",
-    avatarBorder: "border-sky-400",
-    avatarBg: "bg-sky-500",
-    loginBorder: "border-sky-400/60 hover:border-sky-300",
-    signUpBg: "bg-sky-500 hover:bg-sky-400",
-    signUpShadow: "hover:shadow-sky-500/50",
-  },
-  "tv-shows": {
-    logoBg: "bg-violet-600",
-    underline: "border-violet-500",
-    avatarBorder: "border-violet-500",
-    avatarBg: "bg-violet-600",
-    loginBorder: "border-violet-500/60 hover:border-violet-400",
-    signUpBg: "bg-violet-600 hover:bg-violet-500",
-    signUpShadow: "hover:shadow-violet-500/50",
-  },
-  books: {
-    logoBg: "bg-orange-600",
-    underline: "border-orange-500",
-    avatarBorder: "border-orange-500",
-    avatarBg: "bg-orange-600",
-    loginBorder: "border-orange-500/60 hover:border-orange-400",
-    signUpBg: "bg-orange-600 hover:bg-orange-500",
-    signUpShadow: "hover:shadow-orange-500/50",
-  },
-  "video-games": {
-    logoBg: "bg-violet-600",
-    underline: "border-cyan-400",
-    avatarBorder: "border-cyan-400",
-    avatarBg: "bg-violet-600",
-    loginBorder: "border-cyan-400/60 hover:border-cyan-300",
-    signUpBg: "bg-violet-600 hover:bg-violet-500",
-    signUpShadow: "hover:shadow-violet-500/50",
-  },
-  podcasts: {
-    logoBg: "bg-rose-600",
-    underline: "border-rose-500",
-    avatarBorder: "border-rose-500",
-    avatarBg: "bg-rose-600",
-    loginBorder: "border-rose-500/60 hover:border-rose-400",
-    signUpBg: "bg-rose-600 hover:bg-rose-500",
-    signUpShadow: "hover:shadow-rose-500/50",
-  },
-  default: {
-    logoBg: "bg-gradient-to-br from-green-500 to-emerald-500",
-    underline: "border-green-500",
-    avatarBorder: "border-green-500",
-    avatarBg: "bg-gradient-to-br from-green-500 to-emerald-500",
-    loginBorder: "border-white/30",
-    signUpBg: "bg-gradient-to-r from-green-500 to-emerald-500 hover:shadow-lg hover:shadow-green-500/50",
-    signUpShadow: "",
-  },
+  movies: amberAccent,
+  music: amberAccent,
+  "tv-shows": amberAccent,
+  books: amberAccent,
+  "video-games": amberAccent,
+  podcasts: amberAccent,
+  default: amberAccent,
 };
 
 export default function Navbar({ activePage = "home" }: NavbarProps) {
@@ -94,7 +48,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
   ];
 
   return (
-    <nav className="border-b border-white/10 backdrop-blur-lg bg-black/20 relative z-50">
+    <nav className="border-b border-white/[0.08] backdrop-blur-xl bg-[#080810]/80 relative z-50">
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <Link href="/" className="flex items-center space-x-2">
           <div className={`w-10 h-10 ${accent.logoBg} rounded-lg flex items-center justify-center`}>

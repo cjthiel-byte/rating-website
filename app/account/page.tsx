@@ -188,17 +188,17 @@ export default function AccountPage() {
 
     if (status === 'loading') {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+            <div className="min-h-screen bg-[#080810]">
                 <Navbar activePage="account" />
                 <div className="flex items-center justify-center min-h-[60vh]">
-                    <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+                    <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-400"></div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+        <div className="min-h-screen bg-[#080810]">
             <Navbar activePage="account" />
             <div className="max-w-3xl mx-auto px-6 pt-12 pb-8">
                 <div className="mb-8 text-center">
@@ -213,16 +213,16 @@ export default function AccountPage() {
                                 <img
                                     src={avatarPreview}
                                     alt="Profile"
-                                    className="w-32 h-32 rounded-full object-cover border-4 border-green-500"
+                                    className="w-32 h-32 rounded-full object-cover border-4 border-amber-400"
                                 />
                             ) : (
-                                <div className="w-32 h-32 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                                <div className="w-32 h-32 bg-gradient-to-br from-amber-500 to-amber-400 rounded-full flex items-center justify-center">
                                     <User className="w-16 h-16 text-white" />
                                 </div>
                             )}
                             {/* <label
                                 htmlFor="avatar-upload"
-                                className="absolute bottom-0 right-0 bg-green-500 hover:bg-green-600 text-white p-3 rounded-full cursor-pointer transition shadow-lg"
+                                className="absolute bottom-0 right-0 bg-amber-500 hover:bg-amber-400 text-white p-3 rounded-full cursor-pointer transition shadow-lg"
                             >
                                 <Camera className="w-5 h-5" />
                                 <input
@@ -241,7 +241,7 @@ export default function AccountPage() {
 
                     {message && (
                         <div className={`mb-6 p-4 rounded-xl ${message.type === 'success'
-                            ? 'bg-green-500/20 border border-green-500/50 text-green-200'
+                            ? 'bg-amber-400/10 border border-amber-400/50 text-amber-200'
                             : 'bg-red-500/20 border border-red-500/50 text-red-200'
                             }`}>
                             {message.text}
@@ -260,7 +260,7 @@ export default function AccountPage() {
                                     name="name"
                                     value={formData.name}
                                     onChange={handleChange}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+                                    className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition"
                                 />
                             </div>
                         </div>
@@ -276,7 +276,7 @@ export default function AccountPage() {
                                     name="email"
                                     value={formData.email}
                                     onChange={handleChange}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+                                    className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition"
                                 />
                             </div>
                         </div>
@@ -307,7 +307,7 @@ export default function AccountPage() {
                                                 <span className="text-white">1-5 Stars</span>
                                                 <div className="flex">
                                                     {[1, 2, 3, 4, 5].map(i => (
-                                                        <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                                                        <Star key={i} className="w-4 h-4 text-amber-400 fill-amber-400" />
                                                     ))}
                                                 </div>
                                             </div>
@@ -325,11 +325,11 @@ export default function AccountPage() {
                                                 <span className="text-white">1-10 Stars</span>
                                                 <div className="flex">
                                                     {[1, 2, 3, 4, 5].map(i => (
-                                                        <Star key={i} className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                                        <Star key={i} className="w-3 h-3 text-amber-400 fill-amber-400" />
                                                     ))}
                                                     <span className="text-white/50 text-xs mx-1">...</span>
                                                     {[6, 7, 8, 9, 10].map(i => (
-                                                        <Star key={i} className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                                        <Star key={i} className="w-3 h-3 text-amber-400 fill-amber-400" />
                                                     ))}
                                                 </div>
                                             </div>
@@ -374,14 +374,14 @@ export default function AccountPage() {
                                 </div>
                             </div>
 
-                            <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4">
+                            <div className="bg-amber-400/10 border border-amber-400/30 rounded-xl p-4">
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <p className="text-white/80 text-sm font-medium mb-1">Preview</p>
                                         <p className="text-white/60 text-xs">Example rating: {getPreviewRating()} out of {ratingSettings.scale}</p>
                                     </div>
                                     <div className="flex items-center space-x-1">
-                                        <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
+                                        <Star className="w-6 h-6 text-amber-400 fill-amber-400" />
                                         <span className="text-white font-semibold text-lg">{getPreviewRating()}</span>
                                         <span className="text-white/50">/ {ratingSettings.scale}</span>
                                     </div>
@@ -406,7 +406,7 @@ export default function AccountPage() {
                                             value={formData.currentPassword}
                                             onChange={handleChange}
                                             placeholder="Enter current password"
-                                            className="w-full pl-12 pr-12 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+                                            className="w-full pl-12 pr-12 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition"
                                         />
                                         <button
                                             type="button"
@@ -430,7 +430,7 @@ export default function AccountPage() {
                                             value={formData.newPassword}
                                             onChange={handleChange}
                                             placeholder="Enter new password"
-                                            className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+                                            className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition"
                                         />
                                     </div>
                                 </div>
@@ -447,7 +447,7 @@ export default function AccountPage() {
                                             value={formData.confirmPassword}
                                             onChange={handleChange}
                                             placeholder="Confirm new password"
-                                            className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition"
+                                            className="w-full pl-12 pr-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition"
                                         />
                                     </div>
                                 </div>
@@ -459,7 +459,7 @@ export default function AccountPage() {
                             disabled={loading}
                             className={`w-full py-3 rounded-xl font-semibold transition flex items-center justify-center space-x-2 ${loading
                                 ? 'bg-white/10 text-white/40 cursor-not-allowed'
-                                : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-lg hover:shadow-green-500/50'
+                                : 'bg-amber-500 hover:bg-amber-400 text-white shadow-lg shadow-amber-500/20'
                                 }`}
                         >
                             {loading ? (

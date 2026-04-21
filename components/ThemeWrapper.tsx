@@ -7,16 +7,16 @@ export default function ThemeWrapper({
   theme?: "default" | "movies" | "books" | "music" | "tv" | "video-games" | "podcasts";
 }) {
   const themeClasses = {
-    default: "bg-gradient-to-br from-slate-900 via-gray-900 to-slate-900",
-    movies: "bg-gradient-to-br from-purple-900 via-pink-900 to-red-900",
-    books: "bg-gradient-to-br from-orange-900 via-cream-900 to-yellow-900",
-    music: "bg-gradient-to-br from-blue-900 via-cyan-900 to-sky-900",
-    tv: "bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900",
-    "video-games": "bg-gradient-to-br from-slate-900 via-violet-950 to-cyan-950",
-    podcasts: "bg-gradient-to-br from-rose-950 via-rose-900 to-orange-950",
+    default:       "bg-[#080810]",
+    movies:        "bg-gradient-to-b from-[#28081e] via-[#120810] to-[#080810]",
+    books:         "bg-gradient-to-b from-[#281808] via-[#140e08] to-[#080810]",
+    music:         "bg-gradient-to-b from-[#061628] via-[#080e18] to-[#080810]",
+    tv:            "bg-gradient-to-b from-[#14082e] via-[#0c0818] to-[#080810]",
+    "video-games": "bg-gradient-to-b from-[#041628] via-[#06101a] to-[#080810]",
+    podcasts:      "bg-gradient-to-b from-[#280810] via-[#140810] to-[#080810]",
   };
 
   return (
-    <div className={`min-h-screen ${themeClasses[theme]}`}>{children}</div>
+    <div className={`min-h-screen ${themeClasses[theme]}`} data-theme={theme}>{children}</div>
   );
 }

@@ -92,8 +92,8 @@ export default function ItemCard({
   return (
     <div
       onClick={() => onClick?.(id)}
-      className={`bg-white/5 backdrop-blur-lg border rounded-2xl overflow-hidden hover:scale-105 transition cursor-pointer ${
-        isRated ? 'border-yellow-400/50' : 'border-white/10'
+      className={`bg-white/[0.04] border rounded-2xl overflow-hidden hover:bg-white/[0.07] hover:border-white/20 transition-colors cursor-pointer ${
+        isRated ? 'border-amber-400/40' : 'border-white/[0.08]'
       }`}
     >
       {/* Image / avatar area */}
@@ -135,7 +135,7 @@ export default function ItemCard({
         {/* User rating badge (image corner) */}
         {isRated && showUserBadge && (
           <div className="absolute bottom-2 left-2 flex items-center space-x-1 px-2.5 py-1 bg-black/70 backdrop-blur-sm rounded-full z-10">
-            <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
             <span className="text-white font-bold text-sm">
               {displayUserRating! % 1 === 0 ? displayUserRating : displayUserRating?.toFixed(1)}
             </span>
@@ -182,7 +182,7 @@ export default function ItemCard({
         <div className="flex items-center justify-between">
           {!isArtist && rating > 0 && (
             <div className="flex items-center space-x-1">
-              <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
               <span className="text-white font-semibold text-lg">{displayRating}</span>
               <span className="text-white/50 text-sm">/ {maxRating}</span>
             </div>

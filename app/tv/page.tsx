@@ -147,7 +147,7 @@ export default function TVShowsPage() {
     : shows.filter((s) => s.genres.includes(selectedGenre));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900">
+    <div className="min-h-screen bg-[#080810]">
       <Navbar activePage="tv-shows" />
 
       <div className="max-w-7xl mx-auto px-6 pt-10 pb-16">
@@ -187,7 +187,7 @@ export default function TVShowsPage() {
                   <div>
                     <p className="text-white/40 text-[10px] mb-0.5">My Rating</p>
                     <div className="flex items-center gap-1">
-                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                      <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
                       <span className="text-white font-semibold text-sm">
                         {urConverted! % 1 === 0 ? urConverted!.toFixed(0) : urConverted!.toFixed(1)}
                       </span>

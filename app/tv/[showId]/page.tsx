@@ -38,10 +38,10 @@ function RatingBadge({ rating, scale, label }: { rating: number; scale: string; 
   return (
     <div className="flex flex-col items-center">
       {label && <span className="text-white/50 text-xs mb-1">{label}</span>}
-      <div className="flex items-center gap-1 bg-yellow-400/20 border border-yellow-400/40 rounded-lg px-2 py-1">
-        <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
-        <span className="text-yellow-300 font-semibold text-sm">{display}</span>
-        <span className="text-yellow-400/60 text-xs">/ {userScale}</span>
+      <div className="flex items-center gap-1 bg-amber-400/20 border border-amber-400/40 rounded-lg px-2 py-1">
+        <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+        <span className="text-amber-300 font-semibold text-sm">{display}</span>
+        <span className="text-amber-400/60 text-xs">/ {userScale}</span>
       </div>
     </div>
   );
@@ -260,7 +260,7 @@ export default function TVShowDetailPage() {
   // ── Loading / error states ─────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900">
+      <div className="min-h-screen bg-[#080810]">
         <Navbar activePage="tv-shows" />
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-violet-400" />
@@ -271,7 +271,7 @@ export default function TVShowDetailPage() {
 
   if (!show) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900">
+      <div className="min-h-screen bg-[#080810]">
         <Navbar activePage="tv-shows" />
         <div className="text-center py-24 text-white/60">Show not found.</div>
       </div>
@@ -289,7 +289,7 @@ export default function TVShowDetailPage() {
   })();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900">
+    <div className="min-h-screen bg-[#080810]">
       <Navbar activePage="tv-shows" />
 
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -351,7 +351,7 @@ export default function TVShowDetailPage() {
                     show.status === 'Ended'
                       ? 'bg-red-500/20 border-red-500/40 text-red-300'
                       : show.status === 'Returning Series'
-                      ? 'bg-green-500/20 border-green-500/40 text-green-300'
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
                       : 'bg-white/10 border-white/20 text-white/60'
                   }`}>
                     {show.status}
@@ -655,9 +655,9 @@ function EpisodeRow({
         {/* Episode rating */}
         <div className="flex-shrink-0 flex flex-col items-end gap-2">
           {userRating && (
-            <div className="flex items-center gap-1 bg-yellow-400/20 border border-yellow-400/30 rounded-lg px-2 py-0.5">
-              <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
-              <span className="text-yellow-300 font-semibold text-xs">
+            <div className="flex items-center gap-1 bg-amber-400/20 border border-amber-400/30 rounded-lg px-2 py-0.5">
+              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+              <span className="text-amber-300 font-semibold text-xs">
                 {convertRating(userRating.rating, userRating.scale) % 1 === 0
                   ? convertRating(userRating.rating, userRating.scale).toFixed(0)
                   : convertRating(userRating.rating, userRating.scale).toFixed(1)}

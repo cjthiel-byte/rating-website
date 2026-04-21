@@ -286,11 +286,11 @@ export default function ArtistPage() {
                         onClick={() => setRatingTarget(artist)}
                         className={`flex items-center space-x-2 px-4 py-2 text-sm font-semibold rounded-xl transition shadow-lg ${
                           ur
-                            ? "bg-yellow-400/20 border border-yellow-400/40 text-yellow-300 hover:bg-yellow-400/30"
+                            ? "bg-amber-400/20 border border-amber-400/40 text-amber-300 hover:bg-amber-400/30"
                             : "bg-sky-500 hover:bg-sky-400 text-white shadow-sky-500/30"
                         }`}
                       >
-                        <Star className={`w-4 h-4 ${ur ? "fill-yellow-300" : "fill-white"}`} />
+                        <Star className={`w-4 h-4 ${ur ? "fill-amber-300" : "fill-white"}`} />
                         {ur ? (
                           <span>Your Rating: {ur.rating} — Update</span>
                         ) : (
@@ -318,7 +318,7 @@ export default function ArtistPage() {
                             openAlbum?.id === album.id
                               ? "border-sky-400 ring-2 ring-sky-400/40"
                               : isRated
-                              ? "border-yellow-400/50"
+                              ? "border-amber-400/50"
                               : "border-white/10 hover:border-sky-500/50"
                           }`}
                         >
@@ -336,7 +336,7 @@ export default function ArtistPage() {
                             )}
                             {isRated && (
                               <div className="absolute bottom-1.5 left-1.5 flex items-center space-x-1 px-2 py-0.5 bg-black/70 backdrop-blur-sm rounded-full">
-                                <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                                <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
                                 <span className="text-white font-bold text-xs">{ur.rating}</span>
                               </div>
                             )}
@@ -433,10 +433,10 @@ export default function ArtistPage() {
                       <div className="mt-4 flex flex-wrap items-center gap-3 justify-center sm:justify-start">
                         {/* Existing rating display */}
                         {albumUr && (
-                          <div className="flex items-center space-x-1.5 px-3 py-1.5 bg-yellow-400/15 border border-yellow-400/30 rounded-xl">
-                            <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                            <span className="text-yellow-300 font-bold text-sm">{albumUr.rating}</span>
-                            <span className="text-yellow-400/60 text-xs">/ {albumUr.scale}</span>
+                          <div className="flex items-center space-x-1.5 px-3 py-1.5 bg-amber-400/15 border border-amber-400/30 rounded-xl">
+                            <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                            <span className="text-amber-300 font-bold text-sm">{albumUr.rating}</span>
+                            <span className="text-amber-400/60 text-xs">/ {albumUr.scale}</span>
                           </div>
                         )}
 
@@ -483,7 +483,7 @@ export default function ArtistPage() {
                         <li key={track.id} className={`relative ${isPlaying ? "bg-sky-500/10" : ""}`}>
                           <div
                             className={`w-full flex items-center gap-4 px-5 sm:px-6 py-3 transition group ${
-                              isRated && !isPlaying ? "bg-yellow-400/5" : ""
+                              isRated && !isPlaying ? "bg-amber-400/5" : ""
                             }`}
                           >
                             {/* Play/pause button or track number */}
@@ -533,9 +533,9 @@ export default function ArtistPage() {
                               {isRated ? (
                                 <button
                                   onClick={() => setRatingTarget(track)}
-                                  className="flex items-center space-x-1 px-2.5 py-1 bg-yellow-400/15 text-yellow-300 text-xs font-semibold rounded-full border border-yellow-400/30 hover:bg-yellow-400/25 transition"
+                                  className="flex items-center space-x-1 px-2.5 py-1 bg-amber-400/15 text-amber-300 text-xs font-semibold rounded-full border border-amber-400/30 hover:bg-amber-400/25 transition"
                                 >
-                                  <Star className="w-3 h-3 fill-yellow-300" />
+                                  <Star className="w-3 h-3 fill-amber-300" />
                                   <span>{ur.rating}</span>
                                 </button>
                               ) : (
