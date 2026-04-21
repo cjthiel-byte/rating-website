@@ -70,10 +70,10 @@ function RatingBadge({
   return (
     <div className="flex flex-col items-center">
       {label && <span className="text-white/50 text-xs mb-1">{label}</span>}
-      <div className="flex items-center gap-1 bg-yellow-400/20 border border-yellow-400/40 rounded-lg px-2 py-1">
-        <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
-        <span className="text-yellow-300 font-semibold text-sm">{display}</span>
-        <span className="text-yellow-400/60 text-xs">/ {scale}</span>
+      <div className="flex items-center gap-1 bg-amber-400/20 border border-amber-400/40 rounded-lg px-2 py-1">
+        <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
+        <span className="text-amber-300 font-semibold text-sm">{display}</span>
+        <span className="text-amber-400/60 text-xs">/ {scale}</span>
       </div>
     </div>
   );
@@ -106,7 +106,7 @@ function BookCard({
       onClick={onRate}
       className={`group text-left bg-white/5 border rounded-xl overflow-hidden hover:bg-white/10 hover:scale-105 transition-all duration-200 ${
         userRating
-          ? "border-yellow-400/50"
+          ? "border-amber-400/50"
           : "border-white/10 hover:border-orange-500/50"
       }`}
     >
@@ -124,7 +124,7 @@ function BookCard({
         )}
         {userRating && (
           <div className="absolute bottom-1.5 left-1.5 flex items-center gap-1 px-2 py-0.5 bg-black/70 backdrop-blur-sm rounded-full">
-            <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+            <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
             <span className="text-white font-bold text-xs">
               {(() => {
                 const v = convertRating(userRating.rating, userRating.scale);
@@ -417,11 +417,11 @@ export default function AuthorPage() {
                   onClick={openAuthorRating}
                   className={`flex items-center gap-2 px-5 py-2 font-semibold rounded-xl transition shadow-lg ${
                     authorRating
-                      ? "bg-yellow-400/20 border border-yellow-400/40 text-yellow-300 hover:bg-yellow-400/30"
+                      ? "bg-amber-400/20 border border-amber-400/40 text-amber-300 hover:bg-amber-400/30"
                       : "bg-orange-600 hover:bg-orange-500 text-white shadow-orange-900/50"
                   }`}
                 >
-                  <Star className={`w-4 h-4 ${authorRating ? "fill-yellow-300" : "fill-white"}`} />
+                  <Star className={`w-4 h-4 ${authorRating ? "fill-amber-300" : "fill-white"}`} />
                   {authorRating ? "Update Author Rating" : "Rate Author"}
                 </button>
 

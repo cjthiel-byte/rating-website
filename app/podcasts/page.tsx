@@ -256,7 +256,7 @@ export default function PodcastsPage() {
                   <div>
                     <p className="text-white/40 text-[10px] mb-0.5">My Rating</p>
                     <div className="flex items-center gap-1">
-                      <Star className="w-3 h-3 text-yellow-400 fill-yellow-400" />
+                      <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
                       <span className="text-white font-semibold text-sm">
                         {urConverted % 1 === 0 ? urConverted.toFixed(0) : urConverted.toFixed(1)}
                       </span>
@@ -361,10 +361,10 @@ export default function PodcastsPage() {
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-2 justify-center sm:justify-start">
                           {podcastUr && (
-                            <div className="flex items-center space-x-1 px-2.5 py-1 bg-yellow-400/15 border border-yellow-400/30 rounded-xl">
-                              <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
-                              <span className="text-yellow-300 font-bold text-sm">{podcastUr.rating}</span>
-                              <span className="text-yellow-400/60 text-xs">/ {podcastUr.scale}</span>
+                            <div className="flex items-center space-x-1 px-2.5 py-1 bg-amber-400/15 border border-amber-400/30 rounded-xl">
+                              <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                              <span className="text-amber-300 font-bold text-sm">{podcastUr.rating}</span>
+                              <span className="text-amber-400/60 text-xs">/ {podcastUr.scale}</span>
                             </div>
                           )}
                           <button
@@ -437,7 +437,7 @@ export default function PodcastsPage() {
                         return (
                           <li key={episode.id} className={`relative ${isPlaying ? "bg-rose-500/10" : ""}`}>
                             <div className={`w-full flex items-start gap-3 px-5 py-3.5 transition group ${
-                              isRated && !isPlaying ? "bg-yellow-400/5" : ""
+                              isRated && !isPlaying ? "bg-amber-400/5" : ""
                             }`}>
 
                               {/* Play/pause button */}
@@ -490,9 +490,9 @@ export default function PodcastsPage() {
                                 {isRated ? (
                                   <button
                                     onClick={() => setRatingTarget(episode)}
-                                    className="flex items-center space-x-1 px-2 py-1 bg-yellow-400/15 text-yellow-300 text-xs font-semibold rounded-full border border-yellow-400/30 hover:bg-yellow-400/25 transition"
+                                    className="flex items-center space-x-1 px-2 py-1 bg-amber-400/15 text-amber-300 text-xs font-semibold rounded-full border border-amber-400/30 hover:bg-amber-400/25 transition"
                                   >
-                                    <Star className="w-3 h-3 fill-yellow-300" />
+                                    <Star className="w-3 h-3 fill-amber-300" />
                                     <span>{ur.rating}</span>
                                   </button>
                                 ) : (

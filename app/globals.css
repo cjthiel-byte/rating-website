@@ -2,31 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Movies Theme */
+/* Base background */
+html, body {
+  background: #080810;
+}
+
+/* Global accent — amber */
+:root {
+  --accent-from: #f59e0b;
+  --accent-to: #d97706;
+  --accent-shadow: #f59e0b80;
+}
+
+/* Per-section placeholder gradients (used in ItemCard emoji fallback) */
 [data-theme="movies"] {
   --accent-from: #a855f7;
-  /* purple-500 */
   --accent-to: #d946ef;
-  /* fuchsia-500 */
   --accent-shadow: #a855f780;
 }
 
-/* Books Theme */
 [data-theme="books"] {
-  --accent-from: #ff9d57;
-  /* orange-500 */
-  --accent-to: #f3c993;
-  /* cream-500 */
-  --accent-shadow: #33200080;
+  --accent-from: #f97316;
+  --accent-to: #f59e0b;
+  --accent-shadow: #f9731680;
 }
 
-/* Music Theme */
 [data-theme="music"] {
   --accent-from: #38bdf8;
-  /* sky-400 */
   --accent-to: #67e8f9;
-  /* cyan-300 */
   --accent-shadow: #0ea5e980;
+}
+
+[data-theme="tv"] {
+  --accent-from: #8b5cf6;
+  --accent-to: #6366f1;
+  --accent-shadow: #8b5cf680;
+}
+
+[data-theme="video-games"] {
+  --accent-from: #06b6d4;
+  --accent-to: #8b5cf6;
+  --accent-shadow: #06b6d480;
+}
+
+[data-theme="podcasts"] {
+  --accent-from: #f43f5e;
+  --accent-to: #fb7185;
+  --accent-shadow: #f43f5e80;
 }
 
 @keyframes slideIn {

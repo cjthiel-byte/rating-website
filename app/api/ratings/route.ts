@@ -26,11 +26,10 @@ export async function POST(request: Request) {
     })
 
     const maxRating = parseInt(user?.ratingScale || '5')
-    const minRating = user?.ratingPrecision === 'decimal' ? 0.1 : 1
 
-    // Validate rating based on user's preferences
-    if (rating < minRating || rating > maxRating) {
-      return new NextResponse(`Rating must be between ${minRating} and ${maxRating}`, { status: 400 })
+    // Validate rating based on user's preferences (0 is allowed as a valid rating)
+    if (rating < 0 || rating > maxRating) {
+      return new NextResponse(`Rating must be between 0 and ${maxRating}`, { status: 400 })
     }
 
     // Check if rating already exists

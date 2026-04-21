@@ -145,7 +145,7 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#080810] flex items-center justify-center p-6">
       <div className="fixed top-8 left-8 z-50">
         <Link href="/" className="flex items-center space-x-2">
             <Star className="w-6 h-6 text-white fill-white" />
@@ -154,7 +154,7 @@ export default function AuthPage() {
       </div>
 
       <div className="w-full max-w-md mt-20">
-        <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-8 shadow-2xl">
+        <div className="bg-[#0d0d1a] border border-white/[0.1] rounded-3xl p-8 shadow-2xl">
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-white mb-2">
               {isLogin ? 'Welcome Back' : 'Create Account'}
@@ -188,7 +188,7 @@ export default function AuthPage() {
                     placeholder="John Doe"
                     className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
                       errors.name ? 'border-red-500' : 'border-white/20'
-                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition`}
                   />
                 </div>
                 {errors.name && (
@@ -211,7 +211,7 @@ export default function AuthPage() {
                   placeholder="you@example.com"
                   className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
                     errors.email ? 'border-red-500' : 'border-white/20'
-                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition`}
                 />
               </div>
               {errors.email && (
@@ -233,7 +233,7 @@ export default function AuthPage() {
                   placeholder="••••••••"
                   className={`w-full pl-12 pr-12 py-3 bg-white/5 border ${
                     errors.password ? 'border-red-500' : 'border-white/20'
-                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                  } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition`}
                 />
                 <button
                   type="button"
@@ -267,7 +267,7 @@ export default function AuthPage() {
                     placeholder="••••••••"
                     className={`w-full pl-12 pr-4 py-3 bg-white/5 border ${
                       errors.confirmPassword ? 'border-red-500' : 'border-white/20'
-                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition`}
+                    } rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/20 transition`}
                   />
                 </div>
                 {errors.confirmPassword && (
@@ -290,7 +290,7 @@ export default function AuthPage() {
               className={`w-full py-3 rounded-xl font-semibold transition ${
                 loading
                   ? 'bg-white/10 text-white/40 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-lg hover:shadow-green-500/50'
+                  : 'bg-gradient-to-r from-amber-500 to-amber-400 text-white hover:shadow-lg hover:shadow-amber-500/30'
               }`}
             >
               {loading ? (

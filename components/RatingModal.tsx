@@ -40,8 +40,8 @@ interface ExistingRating {
 
 export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit }: RatingModalProps) {
   const { data: session } = useSession();
-  const [userRating, setUserRating] = useState(0);
-  const [hoverRating, setHoverRating] = useState(0);
+  const [userRating, setUserRating] = useState(-1);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
   const [loading, setLoading] = useState(false);
   const [existingRating, setExistingRating] = useState<ExistingRating | null>(null);
@@ -147,7 +147,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   };
 
   const handleSubmit = async () => {
-    if (userRating === 0) return;
+    if (userRating < 0) return;
 
     if (!session?.user) {
       showToast('Please log in to rate items', 'error');
@@ -208,8 +208,8 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
   const handleClose = () => {
     stopPreview();
     setIsMuted(true);
-    setUserRating(0);
-    setHoverRating(0);
+    setUserRating(-1);
+    setHoverRating(null);
     setReview('');
     setExistingRating(null);
     onClose();
@@ -235,7 +235,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
     // Map position within star to a value, e.g. star=3 at 60% → 2.6
     const raw = (star - 1) + percentage;
-    const decimalRating = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
+    const decimalRating = Math.max(0, Math.min(maxRating, Math.round(raw * 10) / 10));
     setUserRating(decimalRating);
   };
 
@@ -251,7 +251,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     const percentage = Math.min(1, Math.max(0, hoverX / rect.width));
 
     const raw = (star - 1) + percentage;
-    const decimalHover = Math.max(0.1, Math.min(maxRating, Math.round(raw * 10) / 10));
+    const decimalHover = Math.max(0, Math.min(maxRating, Math.round(raw * 10) / 10));
     setHoverRating(decimalHover);
   };
 
@@ -262,7 +262,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
     return (rating - (starIndex - 1)) * 100;
   };
 
-  const displayRating = hoverRating || userRating;
+  const displayRating = hoverRating !== null ? hoverRating : userRating;
 
   const getRatingLabel = (rating: number) => {
     const pct = rating / maxRating;
@@ -306,11 +306,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
       )}
 
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50"
         onClick={handleClose}
       >
         <div
-          className="bg-gradient-to-br from-[var(--accent-from)]-800 to-[var(--accent-to)]-900 border border-white/20 rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto"
+          className="bg-[#0d0d1a] border border-white/[0.1] rounded-2xl max-w-lg w-full p-8 relative max-h-[90vh] overflow-y-auto shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -321,7 +321,7 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
           </button>
 
           <div className="text-center mb-6">
-            <div className="h-64 bg-gradient-to-br from-[var(--accent-from)] to-[var(--accent-to)] flex items-center justify-center text-8xl overflow-hidden relative">
+            <div className="h-64 bg-[#0d0d1a] flex items-center justify-center text-8xl overflow-hidden relative">
               {item.clipUrl ? (
                 <>
                   <video
@@ -379,10 +379,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
 
           {/* Audio preview player */}
           {item.previewUrl && (
-            <div className="bg-white/5 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+            <div className="bg-white/[0.04] border border-white/[0.06] rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
               <button
                 onClick={togglePreview}
-                className="w-9 h-9 flex-shrink-0 rounded-full bg-sky-500 hover:bg-sky-400 flex items-center justify-center transition shadow-lg shadow-sky-500/30"
+                className="w-9 h-9 flex-shrink-0 rounded-full bg-amber-500 hover:bg-amber-400 flex items-center justify-center transition shadow-lg shadow-amber-500/20"
               >
                 {isPlaying ? (
                   <Pause className="w-4 h-4 text-white fill-white" />
@@ -391,10 +391,10 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
                 )}
               </button>
               <div className="flex-1 min-w-0">
-                <p className="text-white/60 text-xs mb-1.5">30-second preview</p>
-                <div className="h-1 bg-white/10 rounded-full overflow-hidden">
+                <p className="text-white/50 text-xs mb-1.5">30-second preview</p>
+                <div className="h-1 bg-white/[0.08] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-sky-400 transition-all duration-100 rounded-full"
+                    className="h-full bg-amber-400 transition-all duration-100 rounded-full"
                     style={{ width: `${previewProgress * 100}%` }}
                   />
                 </div>
@@ -402,11 +402,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
             </div>
           )}
 
-          <div className="bg-white/5 rounded-xl p-6 mb-6">
+          <div className="bg-white/[0.04] border border-white/[0.06] rounded-xl p-6 mb-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-white/80">Average Rating</span>
               <div className="flex items-center space-x-2">
-                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
                 <span className="text-white font-semibold">
                   {item.rating % 1 === 0 ? item.rating.toFixed(0) : item.rating.toFixed(1)}
                 </span>
@@ -419,11 +419,11 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
           </div>
 
           {existingRating && (
-            <div className="bg-[var(--accent-from)]-500/20 border border-[var(--accent-from)]-500/50 rounded-xl p-4 mb-6">
-              <p className="text-green-200 text-sm">
+            <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-4 mb-6">
+              <p className="text-amber-200 text-sm">
                 You previously rated this {existingRating.rating} out of {existingRating.ratingScale || '5'}
                 {parseInt(existingRating.ratingScale || '5') !== maxRating && (
-                  <span className="block mt-1 text-green-300/80">
+                  <span className="block mt-1 text-amber-300/70">
                     (converted to {userRating} out of {maxRating} for your current scale)
                   </span>
                 )}
@@ -436,16 +436,25 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               {existingRating ? 'Update Your Rating' : 'Rate This'}
             </h3>
 
-            <div className="flex justify-center space-x-2">
+            {/* Extension zones + stars row */}
+            <div className={`flex justify-center items-center ${maxRating === 10 ? 'gap-x-1' : 'gap-x-2'}`}>
+              {/* Left extension — drag past first star for 0 */}
+              <div
+                className="w-6 self-stretch cursor-pointer flex-shrink-0"
+                onMouseEnter={() => setHoverRating(0)}
+                onMouseLeave={() => setHoverRating(null)}
+                onClick={() => setUserRating(0)}
+              />
+
               {Array.from({ length: maxRating }, (_, i) => i + 1).map((star) => {
-                const fillPercentage = getStarFillPercentage(star, displayRating);
+                const fillPercentage = getStarFillPercentage(star, Math.max(0, displayRating));
 
                 return (
                   <button
                     key={star}
                     onMouseEnter={(e) => handleStarHover(star, e)}
                     onMouseMove={(e) => handleStarHover(star, e)}
-                    onMouseLeave={() => setHoverRating(0)}
+                    onMouseLeave={() => setHoverRating(null)}
                     onClick={(e) => handleStarDecimalClick(star, e)}
                     className="transition-transform hover:scale-110 relative"
                   >
@@ -455,15 +464,23 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
                       className="absolute inset-0 overflow-hidden"
                       style={{ clipPath: `inset(0 ${100 - fillPercentage}% 0 0)` }}
                     >
-                      <Star className={`w-${maxRating === 10 ? '10' : '12'} h-${maxRating === 10 ? '10' : '12'} text-yellow-400 fill-yellow-400`} />
+                      <Star className={`w-${maxRating === 10 ? '10' : '12'} h-${maxRating === 10 ? '10' : '12'} text-amber-400 fill-amber-400`} />
                     </div>
                   </button>
                 );
               })}
+
+              {/* Right extension — drag past last star for max */}
+              <div
+                className="w-6 self-stretch cursor-pointer flex-shrink-0"
+                onMouseEnter={() => setHoverRating(maxRating)}
+                onMouseLeave={() => setHoverRating(null)}
+                onClick={() => setUserRating(maxRating)}
+              />
             </div>
 
             <div className="mt-4 h-16 flex flex-col items-center justify-center">
-              {displayRating > 0 ? (
+              {displayRating >= 0 ? (
                 <>
                   <p className="text-4xl font-bold text-white leading-none">
                     {useDecimals ? displayRating.toFixed(1) : displayRating}
@@ -486,16 +503,16 @@ export default function RatingModal({ isOpen, onClose, item, itemType, onSubmit 
               onChange={(e) => setReview(e.target.value)}
               placeholder="Share your thoughts..."
               rows={4}
-              className="w-full px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/50 transition resize-none"
+              className="w-full px-4 py-3 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/20 transition resize-none"
             />
           </div>
 
           <button
             onClick={handleSubmit}
-            disabled={userRating === 0 || loading}
-            className={`w-full py-3 rounded-xl font-semibold transition ${userRating > 0 && !loading
-                ? 'bg-gradient-to-r from-[var(--accent-from)]-500 to-[var(--accent-to)]-500 border border-white/20 text-white hover:shadow-lg hover:shadow-[var(--accent-shadow)]-500/50'
-                : 'bg-white/10 text-white/40 cursor-not-allowed'
+            disabled={userRating < 0 || loading}
+            className={`w-full py-3 rounded-xl font-semibold transition ${userRating >= 0 && !loading
+                ? 'bg-amber-500 hover:bg-amber-400 text-white shadow-lg shadow-amber-500/20'
+                : 'bg-white/[0.06] text-white/30 cursor-not-allowed'
               }`}
           >
             {loading ? (

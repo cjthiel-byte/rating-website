@@ -75,53 +75,53 @@ export default function MyRatingsPage() {
   // ── Theme config ─────────────────────────────────────────────────────────────
   const themeConfig = {
     movies: {
-      bg: 'from-purple-900 via-pink-900 to-red-900',
-      activeBtnBg: 'bg-gradient-to-r from-pink-500 to-purple-500',
-      accentText: 'text-pink-400',
-      spinnerColor: 'border-pink-500',
-      cardBg: 'from-purple-600 to-pink-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     music: {
-      bg: 'from-blue-900 via-cyan-900 to-sky-900',
-      activeBtnBg: 'bg-gradient-to-r from-sky-500 to-cyan-400',
-      accentText: 'text-sky-400',
-      spinnerColor: 'border-sky-400',
-      cardBg: 'from-sky-600 to-cyan-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     tv: {
-      bg: 'from-violet-900 via-purple-900 to-indigo-900',
-      activeBtnBg: 'bg-gradient-to-r from-violet-500 to-purple-500',
-      accentText: 'text-violet-400',
-      spinnerColor: 'border-violet-500',
-      cardBg: 'from-violet-600 to-purple-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     books: {
-      bg: 'from-orange-900 via-amber-900 to-yellow-900',
-      activeBtnBg: 'bg-gradient-to-r from-orange-500 to-amber-500',
-      accentText: 'text-orange-400',
-      spinnerColor: 'border-orange-500',
-      cardBg: 'from-orange-600 to-amber-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     videogames: {
-      bg: 'from-violet-900 via-cyan-900 to-slate-900',
-      activeBtnBg: 'bg-gradient-to-r from-violet-500 to-cyan-400',
-      accentText: 'text-cyan-400',
-      spinnerColor: 'border-cyan-400',
-      cardBg: 'from-violet-600 to-cyan-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     podcasts: {
-      bg: 'from-rose-900 via-pink-900 to-slate-900',
-      activeBtnBg: 'bg-gradient-to-r from-rose-500 to-pink-500',
-      accentText: 'text-rose-400',
-      spinnerColor: 'border-rose-500',
-      cardBg: 'from-rose-600 to-pink-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
     default: {
-      bg: 'from-slate-900 via-green-900 to-slate-900',
-      activeBtnBg: 'bg-gradient-to-r from-green-500 to-emerald-500',
-      accentText: 'text-green-400',
-      spinnerColor: 'border-green-500',
-      cardBg: 'from-green-600 to-emerald-600',
+      bg: '',
+      activeBtnBg: 'bg-amber-500',
+      accentText: 'text-amber-400',
+      spinnerColor: 'border-amber-400',
+      cardBg: 'from-amber-600 to-amber-500',
     },
   } as const;
 
@@ -474,7 +474,7 @@ export default function MyRatingsPage() {
   // ── Loading state ─────────────────────────────────────────────────────────────
   if (status === 'loading' || loading) {
     return (
-      <div className={`min-h-screen bg-gradient-to-br ${theme.bg}`}>
+      <div className="min-h-screen bg-[#080810]">
         <Navbar activePage="my-ratings" />
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className={`animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${theme.spinnerColor}`} />
@@ -495,23 +495,14 @@ export default function MyRatingsPage() {
   ].filter(p => p.key === 'all' || p.count > 0);
 
   return (
-    <div className="min-h-screen relative">
-      {/* Animated background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-green-900 to-slate-900" />
-      <div className={`absolute inset-0 bg-gradient-to-br from-purple-900 via-pink-900 to-red-900 transition-opacity duration-700 ${activeTheme === 'movies' ? 'opacity-100' : 'opacity-0'}`} />
-      <div className={`absolute inset-0 bg-gradient-to-br from-blue-900 via-cyan-900 to-sky-900 transition-opacity duration-700 ${activeTheme === 'music' ? 'opacity-100' : 'opacity-0'}`} />
-      <div className={`absolute inset-0 bg-gradient-to-br from-violet-900 via-purple-900 to-indigo-900 transition-opacity duration-700 ${activeTheme === 'tv' ? 'opacity-100' : 'opacity-0'}`} />
-      <div className={`absolute inset-0 bg-gradient-to-br from-orange-900 via-amber-900 to-yellow-900 transition-opacity duration-700 ${activeTheme === 'books' ? 'opacity-100' : 'opacity-0'}`} />
-      <div className={`absolute inset-0 bg-gradient-to-br from-violet-900 via-cyan-900 to-slate-900 transition-opacity duration-700 ${activeTheme === 'videogames' ? 'opacity-100' : 'opacity-0'}`} />
-      <div className={`absolute inset-0 bg-gradient-to-br from-rose-900 via-pink-900 to-slate-900 transition-opacity duration-700 ${activeTheme === 'podcasts' ? 'opacity-100' : 'opacity-0'}`} />
-
-      <div className="relative z-10">
+    <div className="min-h-screen bg-[#080810]">
+      <div>
         <Navbar activePage="my-ratings" />
 
         {/* Delete confirmation modal */}
         {deleteConfirm.show && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-white/20 rounded-2xl max-w-md w-full p-8">
+            <div className="bg-[#0d0d1a] border border-white/[0.1] rounded-2xl max-w-md w-full p-8">
               <div className="text-center mb-6">
                 <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Trash2 className="w-8 h-8 text-red-400" />
@@ -754,10 +745,10 @@ export default function MyRatingsPage() {
                   <div
                     key={rating.id}
                     onClick={e => handleEditRating(rating, e)}
-                    className={`group bg-white/5 border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-2xl overflow-hidden hover:bg-white/[0.08] hover:border-white/20 transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
+                    className={`group bg-white/[0.04] border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-2xl overflow-hidden hover:bg-white/[0.07] hover:border-white/[0.15] transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
                   >
                     {/* Image */}
-                    <div className={`h-48 bg-gradient-to-br ${theme.cardBg} flex items-center justify-center overflow-hidden relative`}>
+                    <div className="h-48 bg-[#0d0d1a] flex items-center justify-center overflow-hidden relative">
                       {image.startsWith('http') ? (
                         <img
                           src={image}
@@ -770,7 +761,7 @@ export default function MyRatingsPage() {
 
                       {/* Rating badge on image */}
                       <div className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/60 backdrop-blur-sm rounded-lg px-2.5 py-1.5">
-                        <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                         <span className="text-white font-bold text-sm leading-none">
                           {formatRating(rating.rating, rating.ratingScale)}
                         </span>
@@ -833,10 +824,10 @@ export default function MyRatingsPage() {
                   <div
                     key={rating.id}
                     onClick={e => handleEditRating(rating, e)}
-                    className={`group flex items-center gap-4 px-4 py-3 bg-white/5 border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-xl hover:bg-white/[0.08] hover:border-white/20 transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
+                    className={`group flex items-center gap-4 px-4 py-3 bg-white/[0.04] border border-l-4 ${typeAccentBorder(rating)} border-white/10 rounded-xl hover:bg-white/[0.07] hover:border-white/[0.15] transition-all ${canEdit(rating) ? 'cursor-pointer' : ''}`}
                   >
                     {/* Thumbnail */}
-                    <div className={`w-10 h-14 rounded-lg flex-shrink-0 overflow-hidden bg-gradient-to-br ${theme.cardBg} flex items-center justify-center`}>
+                    <div className="w-10 h-14 rounded-lg flex-shrink-0 overflow-hidden bg-[#0d0d1a] flex items-center justify-center">
                       {image.startsWith('http') ? (
                         <img src={image} alt={title} className="w-full h-full object-cover" />
                       ) : (
@@ -863,7 +854,7 @@ export default function MyRatingsPage() {
 
                     {/* Rating */}
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400" />
+                      <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                       <span className="text-white font-bold text-sm">
                         {formatRating(rating.rating, rating.ratingScale)}
                       </span>
