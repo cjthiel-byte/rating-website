@@ -19,6 +19,7 @@ interface iTunesRawItem {
   name?: string;
   genres?: { name: string }[];
   url?: string;
+  trackNumber?: number;
 }
 
 export type MusicKind = 'artist' | 'album' | 'song';
@@ -63,7 +64,7 @@ function iTunesResultToMusicItem(item: iTunesRawItem): MusicItem | null {
 
   if (type === 'artist') {
     return {
-      id: item.artistId,
+      id: item.artistId ?? 0,
       title: item.artistName || 'Unknown Artist',
       subtitle: '',
       year: 0,
@@ -78,7 +79,7 @@ function iTunesResultToMusicItem(item: iTunesRawItem): MusicItem | null {
 
   if (type === 'collection') {
     return {
-      id: item.collectionId,
+      id: item.collectionId ?? 0,
       title: item.collectionName || 'Unknown Album',
       subtitle: item.artistName || '',
       year: parseYear(item.releaseDate),
@@ -94,7 +95,7 @@ function iTunesResultToMusicItem(item: iTunesRawItem): MusicItem | null {
 
   if (type === 'track' && item.kind === 'song') {
     return {
-      id: item.trackId,
+      id: item.trackId ?? 0,
       title: item.trackName || 'Unknown Track',
       subtitle: item.artistName || '',
       year: parseYear(item.releaseDate),
@@ -139,7 +140,7 @@ export async function fetchPopularMusic(): Promise<MusicItem[]> {
     } catch { /* non-critical */ }
 
     return results.map((item): MusicItem => ({
-      id: parseInt(item.id),
+      id: parseInt(item.id ?? '0'),
       title: item.name || 'Unknown Album',
       subtitle: item.artistName || '',
       year: item.releaseDate ? parseYear(item.releaseDate) : 0,
@@ -148,7 +149,7 @@ export async function fetchPopularMusic(): Promise<MusicItem[]> {
       reviews: 0,
       image: upgradeArtwork(item.artworkUrl100),
       kind: 'album',
-      artistId: artistIdMap.get(item.id),
+      artistId: item.id != null ? artistIdMap.get(item.id) : undefined,
       overview: item.url,
     }));
   } catch (error) {

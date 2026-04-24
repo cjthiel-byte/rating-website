@@ -81,9 +81,9 @@ export async function fetchPopularPodcasts(): Promise<PodcastItem[]> {
     } catch { /* non-critical */ }
 
     return results.map((item): PodcastItem => {
-      const extra = lookupMap.get(item.id);
+      const extra = item.id != null ? lookupMap.get(item.id) : undefined;
       return {
-        id: parseInt(item.id),
+        id: parseInt(item.id ?? '0'),
         title: item.name || 'Unknown Podcast',
         subtitle: item.artistName || extra?.artistName || '',
         year: item.releaseDate ? parseYear(item.releaseDate) : 0,
@@ -114,7 +114,7 @@ export async function searchPodcasts(
     for (const item of results) {
       if (item.kind === 'podcast') {
         items.push({
-          id: item.collectionId || item.trackId,
+          id: item.collectionId ?? item.trackId ?? 0,
           title: item.collectionName || item.trackName || 'Unknown Podcast',
           subtitle: item.artistName || '',
           year: parseYear(item.releaseDate),
@@ -125,7 +125,7 @@ export async function searchPodcasts(
         });
       } else if (item.wrapperType === 'podcastEpisode') {
         items.push({
-          id: item.trackId,
+          id: item.trackId ?? 0,
           title: item.trackName || 'Unknown Episode',
           subtitle: item.collectionName || '',
           year: parseYear(item.releaseDate),
@@ -163,7 +163,7 @@ export async function fetchPodcastEpisodes(podcastId: number): Promise<{
     for (const item of results) {
       if (item.kind === 'podcast' || (item.wrapperType === 'track' && item.kind === 'podcast')) {
         podcast = {
-          id: item.collectionId || item.trackId,
+          id: item.collectionId ?? item.trackId ?? 0,
           title: item.collectionName || item.trackName || 'Unknown Podcast',
           subtitle: item.artistName || '',
           year: parseYear(item.releaseDate),
@@ -174,7 +174,7 @@ export async function fetchPodcastEpisodes(podcastId: number): Promise<{
         };
       } else if (item.wrapperType === 'podcastEpisode') {
         episodes.push({
-          id: item.trackId,
+          id: item.trackId ?? 0,
           title: item.trackName || 'Unknown Episode',
           subtitle: item.collectionName || '',
           year: parseYear(item.releaseDate),

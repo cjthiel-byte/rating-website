@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useCallback } from 'react';
 import { Star } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,7 +9,7 @@ import ItemCard from '../../components/ItemCard';
 import SearchAndFilter from '../../components/SearchAndFilter';
 import { fetchPopularShows, searchShows, getUniqueGenres, TVShow } from '../../lib/tvApi';
 
-export default function TVShowsPage() {
+function TVShowsPageInner() {
   const { data: session } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -234,5 +234,13 @@ export default function TVShowsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function TVShowsPage() {
+  return (
+    <Suspense fallback={null}>
+      <TVShowsPageInner />
+    </Suspense>
   );
 }

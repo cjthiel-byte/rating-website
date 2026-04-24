@@ -105,7 +105,7 @@ export async function fetchPopularMovies(
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genres: mapGenres(movie.genre_ids),
+      genres: mapGenres(movie.genre_ids ?? []),
       rating: movie.vote_average
         ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
         : 0,
@@ -147,7 +147,7 @@ export async function searchMovies(
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genres: mapGenres(movie.genre_ids),
+      genres: mapGenres(movie.genre_ids ?? []),
       rating: movie.vote_average
         ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
         : 0,
@@ -189,7 +189,7 @@ export async function fetchMovieById(
       id: movie.id,
       title: movie.title || 'Unknown Title',
       year: movie.release_date ? new Date(movie.release_date).getFullYear() : 2024,
-      genres: movie.genres ? movie.genres.map((g) => g.name) : ['Unknown'],
+      genres: movie.genres ? movie.genres.map((g: { id: number; name: string }) => g.name) : ['Unknown'],
       rating: movie.vote_average
         ? convertTMDBRating(movie.vote_average, userScale, userPrecision)
         : 0,

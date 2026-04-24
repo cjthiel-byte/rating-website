@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { TrendingUp } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import ItemCard from '../../components/ItemCard';
@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation';
 import ThemeWrapper from '../../components/ThemeWrapper';
 import { useSession } from 'next-auth/react';
 
-export default function MoviesPage() {
+function MoviesPageInner() {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
@@ -249,5 +249,13 @@ export default function MoviesPage() {
         }}
       />
     </ThemeWrapper>
+  );
+}
+
+export default function MoviesPage() {
+  return (
+    <Suspense fallback={null}>
+      <MoviesPageInner />
+    </Suspense>
   );
 }

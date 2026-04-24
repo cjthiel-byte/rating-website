@@ -33,7 +33,7 @@ function getInitials(name: string): string {
 interface ItemCardProps {
   id: number;
   title: string;
-  year: number;
+  year?: number;
   category: string;
   rating: number;
   reviews: number;
@@ -165,7 +165,7 @@ export default function ItemCard({
       <div className="p-6">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm text-white/60">{category}</span>
-          {year > 0 && (
+          {year != null && year > 0 && (
             <div className="flex items-center space-x-1">
               <Calendar className="w-4 h-4 text-white/60" />
               <span className="text-sm text-white/60">{year}</span>

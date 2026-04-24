@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Navbar from '../../components/Navbar';
 import ItemCard from '../../components/ItemCard';
 import RatingModal from '../../components/RatingModal';
@@ -10,7 +10,7 @@ import { useSearchParams } from 'next/navigation';
 import ThemeWrapper from '../../components/ThemeWrapper';
 import { useSession } from 'next-auth/react';
 
-export default function VideoGamesPage() {
+function VideoGamesPageInner() {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
@@ -236,5 +236,13 @@ export default function VideoGamesPage() {
         }}
       />
     </ThemeWrapper>
+  );
+}
+
+export default function VideoGamesPage() {
+  return (
+    <Suspense fallback={null}>
+      <VideoGamesPageInner />
+    </Suspense>
   );
 }
